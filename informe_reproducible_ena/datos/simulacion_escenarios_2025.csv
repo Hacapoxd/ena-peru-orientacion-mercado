@@ -1,5 +1,0 @@
-"Escenario","Cultivos_Intervenidos","Pct_Bajo_Umbral_Cubierto","Exp_Nacional_Intervenidos","Cultivos_Paquete_Integral","Cultivos_Convertidos","Eficiencia_Conversion_pct","Eficiencia_Conversion_Pond_pct","Nueva_Tasa_Comercial_pct","Ganancia_Global_pp","Nueva_Tasa_Comercial_Pond_pct","Ganancia_Global_Pond_pp","Exp_Nacional_Convertidos","Enfoque_Asignacion"
-"0. Linea Base Actual (Sin Intervencion)",0,0,0,0,0,0,0,45.33,0,40.62,0,0,"Referencia 2025 (umbral congelado tau*=0.445)"
-"1. Conservador (Bajo Costo: Precios + Semilla)",17355,20,1301114,0,15889,91.55,90.76,55.34,10.01,51.92,11.29,1180834,"Bajo costo unitario (Top 20% por Delta P bajo umbral)"
-"2. Intermedio Focalizado (Paquete Tecnologico)",30372,35,2001210,0,17050,56.14,56.92,56.07,10.74,51.52,10.89,1139018,"Costo medio (Top 35% priorizando Zona Gris: P707_1+P238+P240)"
-"3. Optimo Asignado (Integral en >=0.1154 ha + Bajo Costo)",43388,50,2907050,13537,24806,57.17,62.19,60.96,15.63,57.92,17.29,1807967,"Diferenciado por umbral SHAP 0.1154 ha (Top 50% bajo umbral, 0% gasto en P>=0.445)"

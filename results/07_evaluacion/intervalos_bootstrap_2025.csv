@@ -1,6 +1,0 @@
-"Metrica","Estimacion_Test","IC95_Inferior","IC95_Superior"
-"ROC_AUC",0.9046,0.9024,0.9068
-"PR_AUC_AP",0.9048,0.9022,0.9069
-"F1_Score",0.8099,0.8067,0.8129
-"MCC",0.6509,0.6455,0.6561
-"Accuracy",0.8267,0.8241,0.8294
