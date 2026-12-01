@@ -1,0 +1,13 @@
+"Modelo","Familia","Escenario","Evaluacion","Umbral_Tau_Opt","TP","FP","TN","FN","Total_Peso_o_N"
+"LightGBM_Completo","LightGBM","Completo","Ponderado_FACTOR",0.445,3472995.97,774595.97,5159840.03,1048364.42,10455796.4
+"LightGBM_Completo","LightGBM","Completo","Muestral",0.445,58830,13115,72417,14359,158721
+"LightGBM_Ex_Ante","LightGBM","Ex_Ante","Ponderado_FACTOR",0.415,3199790.59,1162237.89,4772198.11,1321569.81,10455796.4
+"LightGBM_Ex_Ante","LightGBM","Ex_Ante","Muestral",0.415,54468,18819,66713,18721,158721
+"XGBoost_Completo","XGBoost","Completo","Ponderado_FACTOR",0.44,3479325.4,816241.6,5118194.41,1042035,10455796.4
+"XGBoost_Completo","XGBoost","Completo","Muestral",0.44,59135,13694,71838,14054,158721
+"XGBoost_Ex_Ante","XGBoost","Ex_Ante","Ponderado_FACTOR",0.425,3144997.99,1113606.48,4820829.53,1376362.4,10455796.4
+"XGBoost_Ex_Ante","XGBoost","Ex_Ante","Muestral",0.425,53816,17818,67714,19373,158721
+"ElasticNet_Completo","ElasticNet","Completo","Ponderado_FACTOR",0.4,3397423.34,1638729.25,4295706.75,1123937.06,10455796.4
+"ElasticNet_Completo","ElasticNet","Completo","Muestral",0.4,57786,27828,57704,15403,158721
+"ElasticNet_Ex_Ante","ElasticNet","Ex_Ante","Ponderado_FACTOR",0.52,2725137.39,806430.82,5128005.19,1796223.01,10455796.4
+"ElasticNet_Ex_Ante","ElasticNet","Ex_Ante","Muestral",0.52,48159,16301,69231,25030,158721

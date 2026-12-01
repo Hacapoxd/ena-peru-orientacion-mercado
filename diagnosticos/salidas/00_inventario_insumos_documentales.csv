@@ -1,0 +1,15 @@
+archivo,tamano_bytes,extension
+data/raw/01_CUESTIONARIO_ENA_2025.pdf,4761825,pdf
+data/raw/02_CUESTIONARIO_EMPRESA_2025.pdf,2708877,pdf
+data/raw/diccionario_variables_elegidas_clasificacion.csv,9135,csv
+data/raw/diccionario_variables_unificadas_2014_2025.csv,388932,csv
+data/raw/diccionarios_2025.zip,2740821,zip
+data/raw/diccionarios_y_cuestionarios_2025_unificado.txt,289518,txt
+data/raw/ENA_2014_2024.csv,12595433011,csv
+data/raw/ENA_2025_consolidado.csv,77754926,csv
+data/raw/resultado_variables_2014-2024.csv,258807,csv
+docs/articulos_cientificos_lightgbm.csv,6277,csv
+docs/articulos_cientificos_lightgbm.md,7221,md
+docs/diccionario_homologado_2015_2025.csv,4575,csv
+docs/diccionario_variables_modelo_limpio.csv,2441,csv
+docs/documentacion_tecnica_pipeline.txt,16048,txt

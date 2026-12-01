@@ -1,0 +1,25 @@
+# Temporales de Quarto / R / VS Code / Positron
+/.quarto/
+*_files/
+*_cache/
+.Rhistory
+.RData
+.Rproj.user/
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+
+# Datos crudos pesados y modelos binarios (reproducibles mediante pipeline_r/)
+data/raw/
+data/processed/
+models/
+*.duckdb
+*.duckdb.wal
+*.rds
+*.ubj
+*.parquet
+
+**/*.quarto_ipynb

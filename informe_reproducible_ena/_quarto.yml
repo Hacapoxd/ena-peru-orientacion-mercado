@@ -1,0 +1,11 @@
+project:
+  title: "Informe Reproducible ENA Perú 2015–2025"
+  output-dir: "."
+
+execute:
+  echo: false
+  warning: false
+  message: false
+  freeze: false
+
+lang: es

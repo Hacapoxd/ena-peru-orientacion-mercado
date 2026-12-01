@@ -1,0 +1,66 @@
+[2026-11-23 02:52:45] === INICIO MODULO 06a (SHAP) ===
+[2026-11-23 02:52:45] Configuracion CPU: OMP/OPENBLAS/MKL/DT/LGB/XGB = 8 hilos | RAM objetivo < 2.5 GB 
+[2026-11-23 02:52:45] Fase 1/5: Cargando splits y construyendo muestras estratificadas REGION x CODIGO (Train=100k, Valid=50k, Test=100%)... 
+[2026-11-23 02:52:46]    Train muestreado estratificado: 100000 filas x 27 cols (0 NA en REGION x CODIGO) 
+[2026-11-23 02:52:47]    Valid muestreado estratificado: 50000 filas x 27 cols (0 NA en REGION x CODIGO) 
+[2026-11-23 02:52:47]    Test 2025 completo cargado: 158721 filas | idx_beeswarm_15k (15000 filas) listo 
+[2026-11-23 02:52:47] Fase 2/5: Calculando TreeSHAP nativo (LightGBM y XGBoost) a 8 hilos... 
+[2026-11-23 02:52:47] -> Iniciando [LightGBM_Completo] (LightGBM, 27 vars)... 
+[2026-11-23 02:52:49]    [LightGBM_Completo] Candado aditividad (500 filas Test25) OK: max|diff| = 5.31e-14 (< 1e-4) 
+[2026-11-23 02:54:04]       LightGBM_Completo [Test 2025 158.7k] bloque 1/4 (filas 1-40000) en 74.9 s 
+[2026-11-23 02:55:23]       LightGBM_Completo [Test 2025 158.7k] bloque 2/4 (filas 40001-80000) en 79.6 s 
+[2026-11-23 02:56:56]       LightGBM_Completo [Test 2025 158.7k] bloque 3/4 (filas 80001-120000) en 92.7 s 
+[2026-11-23 02:58:24]       LightGBM_Completo [Test 2025 158.7k] bloque 4/4 (filas 120001-158721) en 88.1 s 
+[2026-11-23 02:59:47]       LightGBM_Completo [Valid 2024 50k] bloque 1/2 (filas 1-40000) en 81.0 s 
+[2026-11-23 03:00:05]       LightGBM_Completo [Valid 2024 50k] bloque 2/2 (filas 40001-50000) en 18.3 s 
+[2026-11-23 03:01:17]       LightGBM_Completo [Train 15-23 100k] bloque 1/3 (filas 1-40000) en 71.8 s 
+[2026-11-23 03:02:32]       LightGBM_Completo [Train 15-23 100k] bloque 2/3 (filas 40001-80000) en 74.9 s 
+[2026-11-23 03:03:16]       LightGBM_Completo [Train 15-23 100k] bloque 3/3 (filas 80001-100000) en 44.2 s 
+[2026-11-23 03:03:16] <- Completado [LightGBM_Completo] en 629.1 s (10.49 min) 
+[2026-11-23 03:03:16] -> Iniciando [LightGBM_Ex_Ante] (LightGBM, 23 vars)... 
+[2026-11-23 03:03:17]    [LightGBM_Ex_Ante] Candado aditividad (500 filas Test25) OK: max|diff| = 1.55e-14 (< 1e-4) 
+[2026-11-23 03:03:42]       LightGBM_Ex_Ante [Test 2025 158.7k] bloque 1/4 (filas 1-40000) en 25.3 s 
+[2026-11-23 03:04:03]       LightGBM_Ex_Ante [Test 2025 158.7k] bloque 2/4 (filas 40001-80000) en 20.6 s 
+[2026-11-23 03:04:29]       LightGBM_Ex_Ante [Test 2025 158.7k] bloque 3/4 (filas 80001-120000) en 26.2 s 
+[2026-11-23 03:04:55]       LightGBM_Ex_Ante [Test 2025 158.7k] bloque 4/4 (filas 120001-158721) en 26.2 s 
+[2026-11-23 03:05:23]       LightGBM_Ex_Ante [Valid 2024 50k] bloque 1/2 (filas 1-40000) en 27.0 s 
+[2026-11-23 03:05:30]       LightGBM_Ex_Ante [Valid 2024 50k] bloque 2/2 (filas 40001-50000) en 6.8 s 
+[2026-11-23 03:05:55]       LightGBM_Ex_Ante [Train 15-23 100k] bloque 1/3 (filas 1-40000) en 25.1 s 
+[2026-11-23 03:06:16]       LightGBM_Ex_Ante [Train 15-23 100k] bloque 2/3 (filas 40001-80000) en 21.0 s 
+[2026-11-23 03:06:30]       LightGBM_Ex_Ante [Train 15-23 100k] bloque 3/3 (filas 80001-100000) en 14.0 s 
+[2026-11-23 03:06:30] <- Completado [LightGBM_Ex_Ante] en 194.0 s (3.23 min) 
+[2026-11-23 03:06:30] -> Iniciando [XGBoost_Completo] (XGBoost, 27 vars)... 
+[2026-11-23 03:06:32]    [XGBoost_Completo] Candado aditividad (500 filas Test25) OK: max|diff| = 7.22e-06 (< 1e-4) 
+[2026-11-23 03:07:53]       XGBoost_Completo [Test 2025 158.7k] bloque 1/4 (filas 1-40000) en 80.8 s 
+[2026-11-23 03:09:06]       XGBoost_Completo [Test 2025 158.7k] bloque 2/4 (filas 40001-80000) en 73.9 s 
+[2026-11-23 03:10:24]       XGBoost_Completo [Test 2025 158.7k] bloque 3/4 (filas 80001-120000) en 77.4 s 
+[2026-11-23 03:11:33]       XGBoost_Completo [Test 2025 158.7k] bloque 4/4 (filas 120001-158721) en 69.1 s 
+[2026-11-23 03:12:45]       XGBoost_Completo [Valid 2024 50k] bloque 1/2 (filas 1-40000) en 70.8 s 
+[2026-11-23 03:13:02]       XGBoost_Completo [Valid 2024 50k] bloque 2/2 (filas 40001-50000) en 17.7 s 
+[2026-11-23 03:14:15]       XGBoost_Completo [Train 15-23 100k] bloque 1/3 (filas 1-40000) en 72.1 s 
+[2026-11-23 03:15:33]       XGBoost_Completo [Train 15-23 100k] bloque 2/3 (filas 40001-80000) en 78.6 s 
+[2026-11-23 03:16:09]       XGBoost_Completo [Train 15-23 100k] bloque 3/3 (filas 80001-100000) en 35.3 s 
+[2026-11-23 03:16:09] <- Completado [XGBoost_Completo] en 578.5 s (9.64 min) 
+[2026-11-23 03:16:09] -> Iniciando [XGBoost_Ex_Ante] (XGBoost, 23 vars)... 
+[2026-11-23 03:16:09]    [XGBoost_Ex_Ante] Candado aditividad (500 filas Test25) OK: max|diff| = 5.15e-06 (< 1e-4) 
+[2026-11-23 03:16:48]       XGBoost_Ex_Ante [Test 2025 158.7k] bloque 1/4 (filas 1-40000) en 38.4 s 
+[2026-11-23 03:17:28]       XGBoost_Ex_Ante [Test 2025 158.7k] bloque 2/4 (filas 40001-80000) en 40.4 s 
+[2026-11-23 03:18:08]       XGBoost_Ex_Ante [Test 2025 158.7k] bloque 3/4 (filas 80001-120000) en 40.0 s 
+[2026-11-23 03:18:44]       XGBoost_Ex_Ante [Test 2025 158.7k] bloque 4/4 (filas 120001-158721) en 36.2 s 
+[2026-11-23 03:19:24]       XGBoost_Ex_Ante [Valid 2024 50k] bloque 1/2 (filas 1-40000) en 38.9 s 
+[2026-11-23 03:19:34]       XGBoost_Ex_Ante [Valid 2024 50k] bloque 2/2 (filas 40001-50000) en 9.8 s 
+[2026-11-23 03:20:13]       XGBoost_Ex_Ante [Train 15-23 100k] bloque 1/3 (filas 1-40000) en 38.6 s 
+[2026-11-23 03:20:51]       XGBoost_Ex_Ante [Train 15-23 100k] bloque 2/3 (filas 40001-80000) en 38.3 s 
+[2026-11-23 03:21:10]       XGBoost_Ex_Ante [Train 15-23 100k] bloque 3/3 (filas 80001-100000) en 19.1 s 
+[2026-11-23 03:21:10] <- Completado [XGBoost_Ex_Ante] en 301.4 s (5.02 min) 
+[2026-11-23 03:21:10] Fase 3/5: Calculando Linear SHAP exacto agrupado (ElasticNet Completo y Ex-Ante en Test 2025)... 
+[2026-11-23 03:21:15]    [ElasticNet_Completo] Linear SHAP agrupado OK | aditividad max|diff|=1.33e-15 | 4.2 s 
+[2026-11-23 03:21:18]    [ElasticNet_Ex_Ante] Linear SHAP agrupado OK | aditividad max|diff|=8.88e-16 | 2.5 s 
+[2026-11-23 03:21:18] Fase 4/5: Construyendo y exportando las 4 tablas CSV en results/07_shap_y_graficos/... 
+[2026-11-23 03:21:18]    Exportado: results/07_shap_y_graficos/shap_importancia_6modelos_test2025.csv (150 filas) 
+[2026-11-23 03:21:18]    Exportado: results/07_shap_y_graficos/shap_estabilidad_spearman_modelos_y_periodos.csv (18 filas) 
+[2026-11-23 03:21:20]    Exportado: results/07_shap_y_graficos/shap_dependencia_y_umbrales_test2025.csv (217 filas) 
+[2026-11-23 03:21:20]    Exportado: results/07_shap_y_graficos/shap_subgrupos_region_y_codigo_test2025.csv (250 filas) 
+[2026-11-23 03:21:20] Fase 5/5: Guardando artefacto compacto RDS para 06b y R/07... 
+[2026-11-23 03:21:22]    Exportado: data/processed/shap_test2025_lgb_completo_y_exante.rds (45.50 MB) 
+[2026-11-23 03:21:22] === FIN MODULO 06a COMPLETADO SIN ERRORES en 1717.3 s (28.62 min) === 

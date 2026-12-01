@@ -1,0 +1,27 @@
+"Dimension","Grupo_1","Grupo_2","Bajo_Umbral_n","Peso_Bajo_Umbral","Zona_Gris_n","Pct_Zona_Gris","P_Base_Pond_pct","DP_BajoCosto_Pond_pp","DP_Integral_Pond_pp","Flip_BajoCosto_n","Tasa_Flip_BajoCosto_Pond_pct","Flip_Integral_n","Tasa_Flip_Integral_Pond_pct","Exp_Nacional_Flip_Integral"
+"REGION_x_AREA_SHAP","Costa","4. Escala Comercial (>= 2.00 ha)",268,5373,218,81.34,24.15,0.6,28.79,53,3.8,139,75.63,4063
+"REGION_x_AREA_SHAP","Selva","2. Transicion (0.1154 - 0.50 ha)",742,61422,588,79.25,24.71,12.51,27.15,281,35.03,513,61.08,37518
+"REGION_x_AREA_SHAP","Costa","3. Pequena-Mediana (0.50 - 2.00 ha)",414,15709,344,83.09,24.96,3.71,27.91,40,13.12,179,59.7,9379
+"REGION_x_AREA_SHAP","Costa","2. Transicion (0.1154 - 0.50 ha)",423,22420,343,81.09,22.86,4.32,23.76,101,17.77,224,53.37,11964
+"REGION_x_AREA_SHAP","Sierra","1. Micro (< 0.1154 ha, bajo SHAP=0)",35926,3068339,15136,42.13,15,19.4,28.76,13445,34.79,18146,47.96,1471624
+"REGION_x_AREA_SHAP","Sierra","2. Transicion (0.1154 - 0.50 ha)",16764,1258823,8471,50.53,16.74,13.45,24.53,5291,29.67,7801,43.73,550453
+"REGION_x_AREA_SHAP","Selva","3. Pequena-Mediana (0.50 - 2.00 ha)",874,85019,515,58.92,16.99,2.55,22.67,137,7.4,383,35.23,29953
+"REGION_x_AREA_SHAP","Selva","1. Micro (< 0.1154 ha, bajo SHAP=0)",6980,461715,4248,60.86,19.02,4.59,13.62,712,9.56,1953,26.74,123461
+"REGION_x_AREA_SHAP","Selva","4. Escala Comercial (>= 2.00 ha)",2613,133503,514,19.67,10.43,0.87,22.65,25,2.12,536,25.49,34031
+"REGION_x_AREA_SHAP","Sierra","3. Pequena-Mediana (0.50 - 2.00 ha)",7681,566827,2137,27.82,11.12,4.92,14.53,671,7.18,1701,20.86,118262
+"REGION_x_AREA_SHAP","Costa","1. Micro (< 0.1154 ha, bajo SHAP=0)",11680,365967,5947,50.92,19.67,3.1,7.63,904,8.21,1784,16.94,61999
+"REGION_x_AREA_SHAP","Sierra","4. Escala Comercial (>= 2.00 ha)",2411,163088,407,16.88,9.27,2.97,10.08,122,5.24,307,13.03,21246
+"CODIGO_x_AREA_SHAP","Persona Natural","2. Transicion (0.1154 - 0.50 ha)",17748,1342484,9343,52.64,17.2,13.26,24.64,5655,29.72,8512,44.69,599909
+"CODIGO_x_AREA_SHAP","Persona Natural","1. Micro (< 0.1154 ha, bajo SHAP=0)",54031,3895466,25055,46.37,15.92,16.12,24.99,14986,29.31,21735,42.53,1656936
+"CODIGO_x_AREA_SHAP","Empresa Agropecuaria","1. Micro (< 0.1154 ha, bajo SHAP=0)",555,555,276,49.73,17.65,4.81,15.51,75,13.51,148,26.67,148
+"CODIGO_x_AREA_SHAP","Persona Natural","3. Pequena-Mediana (0.50 - 2.00 ha)",8751,667336,2937,33.56,12.2,4.59,15.89,834,7.35,2238,23.61,157569
+"CODIGO_x_AREA_SHAP","Empresa Agropecuaria","4. Escala Comercial (>= 2.00 ha)",476,476,161,33.82,13.98,3.07,13.17,63,13.24,94,19.75,94
+"CODIGO_x_AREA_SHAP","Persona Natural","4. Escala Comercial (>= 2.00 ha)",4816,301488,978,20.31,10.04,1.99,15.97,137,3.82,888,19.65,59246
+"CODIGO_x_AREA_SHAP","Empresa Agropecuaria","2. Transicion (0.1154 - 0.50 ha)",181,181,59,32.6,13.92,3.41,13.58,18,9.94,26,14.36,26
+"CODIGO_x_AREA_SHAP","Empresa Agropecuaria","3. Pequena-Mediana (0.50 - 2.00 ha)",218,218,59,27.06,12.64,1.83,10.96,14,6.42,25,11.47,25
+"REGION_x_CODIGO","Sierra","Persona Natural",61884,5056179,25896,41.85,14.81,15.77,25.52,19434,29.47,27810,42.75,2161440
+"REGION_x_CODIGO","Costa","Empresa Agropecuaria",334,334,224,67.07,23.33,5.08,12.84,68,20.36,110,32.93,110
+"REGION_x_CODIGO","Selva","Persona Natural",11011,741461,5789,52.57,17.72,4.35,17.4,1148,10.09,3347,30.34,224925
+"REGION_x_CODIGO","Costa","Persona Natural",12451,409135,6628,53.23,20.1,3.16,9.57,1030,8.85,2216,21.34,87295
+"REGION_x_CODIGO","Selva","Empresa Agropecuaria",198,198,76,38.38,14.63,1.52,16.87,7,3.54,38,19.19,38
+"REGION_x_CODIGO","Sierra","Empresa Agropecuaria",898,898,255,28.4,12.29,3.51,13.47,95,10.58,145,16.15,145

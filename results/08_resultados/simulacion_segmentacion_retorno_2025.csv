@@ -1,0 +1,5 @@
+"Segmento_Prob_Base","Cultivos","Pct_Total_2025","Peso_Nacional_Pond","Pct_Nacional_Pond","Tasa_Venta_Real_pct","Tasa_Venta_Real_Pond_pct","P_Base_Media_pct","P_Base_Pond_pct","Delta_P_BajoCosto_pp","Delta_P_BajoCosto_Pond_pp","Delta_P_Integral_pp","Delta_P_Integral_Pond_pp","Tasa_Cruce_BajoCosto_pct","Tasa_Cruce_Integral_pct","Tasa_Cruce_Integral_Pond_pct","Cultivos_Flipped_Int","Exp_Nacional_Flipped_Int"
+"1. Autoconsumo Estructural (P < 0.15)",47908,30.18,3639496,34.81,7.43,7.94,7.18,7.18,8.8,9.63,17.61,17.93,8.6,18.41,18.66,8821,678977
+"2. Zona Gris Alto Retorno (0.15 <= P < 0.445)",38868,24.49,2568708,24.57,27.78,29.56,27.38,27.31,17.54,19.15,29.24,31.38,45.45,63.92,69.88,24845,1794977
+"3. Activo en Borde (0.445 <= P < 0.70)",20109,12.67,1284861,12.29,56.32,59.19,57.03,56.93,15.42,16.75,22.49,23.86,99.9,99.77,99.85,0,0
+"4. Consolidado (P >= 0.70)",51836,32.66,2962731,28.34,91.64,91.55,90.97,90.02,3.04,3.93,3.99,5.04,100,100,100,0,0

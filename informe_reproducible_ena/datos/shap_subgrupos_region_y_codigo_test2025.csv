@@ -1,0 +1,251 @@
+"Modelo","Escenario","Dimension","Codigo_Subgrupo","Etiqueta_Subgrupo","n","peso_total","variable","etiqueta","mean_abs_shap_pond","pct_importancia_pond","rank_pond"
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P217_SUP_ha","Superficie cosechada del cultivo (ha)",1.499039,33.077,1
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P204_TIPO","Tipo de cultivo",0.471674,10.408,2
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"PRODUCCION_KG","Producción total cosechada (kg)",0.409639,9.039,3
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P240","Uso de plaguicidas",0.225236,4.97,4
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"CCDD","Departamento",0.224675,4.957,5
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P214","Uso de semilla certificada",0.215168,4.748,6
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P707_1","Uso de información de precios de venta",0.206104,4.548,7
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P238","Uso de fertilizantes químicos",0.200509,4.424,8
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P104_SUP_ha","Superficie total de la UA (ha)",0.191407,4.223,9
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P1001A_TOTAL","Gastos monetarios agrícolas (S/ 2021)",0.19076,4.209,10
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"REGION","Región natural",0.170411,3.76,11
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P208","Forma de conducción del cultivo",0.107079,2.363,12
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P1104_A","Edad del productor titular (años)",0.067641,1.493,13
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P1105","Nivel educativo del titular",0.065388,1.443,14
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P101","Experiencia agrícola independiente (años)",0.060955,1.345,15
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"NUM_PARCELAS","Número de parcelas",0.048094,1.061,16
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P901","Solicitud de crédito agropecuario",0.037014,0.817,17
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P236","Uso de abono orgánico",0.030168,0.666,18
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P1103","Sexo del productor titular",0.02663,0.588,19
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P301A_3","Rotación de cultivos",0.021314,0.47,20
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P801","Asociatividad (cooperativa/comité)",0.017667,0.39,21
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P111_1","Tenencia propia de parcela",0.015124,0.334,22
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P1106","Lengua materna del titular",0.012233,0.27,23
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P701","Capacitación agropecuaria (3 años)",0.007443,0.164,24
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P905","Seguro agropecuario",0.006644,0.147,25
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"P704","Asistencia técnica agropecuaria (3 años)",0.003858,0.085,26
+"LightGBM_Completo","Completo","REGION","1","Costa",36802,1134726.66,"CODIGO","Condición jurídica del productor",0.000156,0.003,27
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P217_SUP_ha","Superficie cosechada del cultivo (ha)",0.669439,17.584,1
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P204_TIPO","Tipo de cultivo",0.487296,12.8,2
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"CCDD","Departamento",0.403219,10.591,3
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"PRODUCCION_KG","Producción total cosechada (kg)",0.388483,10.204,4
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P707_1","Uso de información de precios de venta",0.265142,6.964,5
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"REGION","Región natural",0.217826,5.722,6
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P104_SUP_ha","Superficie total de la UA (ha)",0.194263,5.103,7
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P240","Uso de plaguicidas",0.18204,4.782,8
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P238","Uso de fertilizantes químicos",0.176631,4.64,9
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P214","Uso de semilla certificada",0.167233,4.393,10
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P1001A_TOTAL","Gastos monetarios agrícolas (S/ 2021)",0.132807,3.488,11
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P208","Forma de conducción del cultivo",0.109623,2.879,12
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"NUM_PARCELAS","Número de parcelas",0.08073,2.121,13
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P101","Experiencia agrícola independiente (años)",0.053992,1.418,14
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P1104_A","Edad del productor titular (años)",0.048598,1.277,15
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P1105","Nivel educativo del titular",0.03701,0.972,16
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P236","Uso de abono orgánico",0.031935,0.839,17
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P901","Solicitud de crédito agropecuario",0.031752,0.834,18
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P1106","Lengua materna del titular",0.027446,0.721,19
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P301A_3","Rotación de cultivos",0.026599,0.699,20
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P111_1","Tenencia propia de parcela",0.022838,0.6,21
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P1103","Sexo del productor titular",0.016164,0.425,22
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P801","Asociatividad (cooperativa/comité)",0.013407,0.352,23
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P905","Seguro agropecuario",0.011716,0.308,24
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P701","Capacitación agropecuaria (3 años)",0.009226,0.242,25
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"P704","Asistencia técnica agropecuaria (3 años)",0.001608,0.042,26
+"LightGBM_Completo","Completo","REGION","2","Sierra",95466,7508389.83,"CODIGO","Condición jurídica del productor",5.2e-05,0.001,27
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P217_SUP_ha","Superficie cosechada del cultivo (ha)",1.62023,31.89,1
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"PRODUCCION_KG","Producción total cosechada (kg)",0.62221,12.247,2
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P204_TIPO","Tipo de cultivo",0.597604,11.762,3
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"CCDD","Departamento",0.324445,6.386,4
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"REGION","Región natural",0.298148,5.868,5
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P104_SUP_ha","Superficie total de la UA (ha)",0.271034,5.335,6
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P214","Uso de semilla certificada",0.201666,3.969,7
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P707_1","Uso de información de precios de venta",0.185333,3.648,8
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P240","Uso de plaguicidas",0.16394,3.227,9
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P238","Uso de fertilizantes químicos",0.160475,3.159,10
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P208","Forma de conducción del cultivo",0.149981,2.952,11
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P1001A_TOTAL","Gastos monetarios agrícolas (S/ 2021)",0.095979,1.889,12
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P101","Experiencia agrícola independiente (años)",0.060144,1.184,13
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P1104_A","Edad del productor titular (años)",0.060039,1.182,14
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P1105","Nivel educativo del titular",0.045756,0.901,15
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"NUM_PARCELAS","Número de parcelas",0.044191,0.87,16
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P236","Uso de abono orgánico",0.037664,0.741,17
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P901","Solicitud de crédito agropecuario",0.025687,0.506,18
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P1103","Sexo del productor titular",0.025227,0.497,19
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P301A_3","Rotación de cultivos",0.022605,0.445,20
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P801","Asociatividad (cooperativa/comité)",0.021013,0.414,21
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P1106","Lengua materna del titular",0.020177,0.397,22
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P111_1","Tenencia propia de parcela",0.012014,0.236,23
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P905","Seguro agropecuario",0.005761,0.113,24
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P701","Capacitación agropecuaria (3 años)",0.00571,0.112,25
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"P704","Asistencia técnica agropecuaria (3 años)",0.003572,0.07,26
+"LightGBM_Completo","Completo","REGION","3","Selva",26453,1812679.91,"CODIGO","Condición jurídica del productor",8.6e-05,0.002,27
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P217_SUP_ha","Superficie cosechada del cultivo (ha)",0.923997,22.505,1
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P204_TIPO","Tipo de cultivo",0.504592,12.29,2
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"PRODUCCION_KG","Producción total cosechada (kg)",0.43119,10.502,3
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"CCDD","Departamento",0.370284,9.019,4
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P707_1","Uso de información de precios de venta",0.244904,5.965,5
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"REGION","Región natural",0.22662,5.52,6
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P104_SUP_ha","Superficie total de la UA (ha)",0.207116,5.045,7
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P240","Uso de plaguicidas",0.183551,4.471,8
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P214","Uso de semilla certificada",0.178415,4.346,9
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P238","Uso de fertilizantes químicos",0.176378,4.296,10
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P1001A_TOTAL","Gastos monetarios agrícolas (S/ 2021)",0.132614,3.23,11
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P208","Forma de conducción del cultivo",0.116342,2.834,12
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"NUM_PARCELAS","Número de parcelas",0.070858,1.726,13
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P101","Experiencia agrícola independiente (años)",0.055806,1.359,14
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P1104_A","Edad del productor titular (años)",0.052648,1.282,15
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P1105","Nivel educativo del titular",0.041567,1.012,16
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P236","Uso de abono orgánico",0.03274,0.797,17
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P901","Solicitud de crédito agropecuario",0.03126,0.761,18
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P301A_3","Rotación de cultivos",0.025335,0.617,19
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P1106","Lengua materna del titular",0.024494,0.597,20
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P111_1","Tenencia propia de parcela",0.020127,0.49,21
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P1103","Sexo del productor titular",0.018847,0.459,22
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P801","Asociatividad (cooperativa/comité)",0.015181,0.37,23
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P905","Seguro agropecuario",0.010136,0.247,24
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P701","Capacitación agropecuaria (3 años)",0.008419,0.205,25
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"P704","Asistencia técnica agropecuaria (3 años)",0.002191,0.053,26
+"LightGBM_Completo","Completo","CODIGO","1","Persona Natural",154424,10451499.4,"CODIGO","Condición jurídica del productor",6.9e-05,0.002,27
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P217_SUP_ha","Superficie cosechada del cultivo (ha)",1.678416,26.902,1
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P204_TIPO","Tipo de cultivo",0.826947,13.254,2
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"PRODUCCION_KG","Producción total cosechada (kg)",0.69701,11.172,3
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P104_SUP_ha","Superficie total de la UA (ha)",0.563851,9.037,4
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1001A_TOTAL","Gastos monetarios agrícolas (S/ 2021)",0.370528,5.939,5
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P238","Uso de fertilizantes químicos",0.281905,4.518,6
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P240","Uso de plaguicidas",0.279995,4.488,7
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P707_1","Uso de información de precios de venta",0.232407,3.725,8
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"REGION","Región natural",0.190897,3.06,9
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P214","Uso de semilla certificada",0.15234,2.442,10
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1105","Nivel educativo del titular",0.136789,2.192,11
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"CCDD","Departamento",0.130529,2.092,12
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1106","Lengua materna del titular",0.123772,1.984,13
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P208","Forma de conducción del cultivo",0.121615,1.949,14
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1103","Sexo del productor titular",0.077578,1.243,15
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P101","Experiencia agrícola independiente (años)",0.07685,1.232,16
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P901","Solicitud de crédito agropecuario",0.061402,0.984,17
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"NUM_PARCELAS","Número de parcelas",0.060924,0.976,18
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1104_A","Edad del productor titular (años)",0.051694,0.829,19
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P801","Asociatividad (cooperativa/comité)",0.032038,0.513,20
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P236","Uso de abono orgánico",0.024556,0.394,21
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P301A_3","Rotación de cultivos",0.021035,0.337,22
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P701","Capacitación agropecuaria (3 años)",0.018208,0.292,23
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P111_1","Tenencia propia de parcela",0.015209,0.244,24
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P704","Asistencia técnica agropecuaria (3 años)",0.007334,0.118,25
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"P905","Seguro agropecuario",0.004584,0.073,26
+"LightGBM_Completo","Completo","CODIGO","2","Empresa Agropecuaria",4297,4297,"CODIGO","Condición jurídica del productor",0.000697,0.011,27
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P208","Forma de conducción del cultivo",0.635527,20.591,1
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P240","Uso de plaguicidas",0.420737,13.632,2
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"REGION","Región natural",0.363682,11.783,3
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P204_TIPO","Tipo de cultivo",0.332396,10.769,4
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P238","Uso de fertilizantes químicos",0.330979,10.723,5
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P214","Uso de semilla certificada",0.242208,7.847,6
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"CCDD","Departamento",0.210502,6.82,7
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P104_SUP_ha","Superficie total de la UA (ha)",0.151841,4.92,8
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"NUM_PARCELAS","Número de parcelas",0.077784,2.52,9
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P1105","Nivel educativo del titular",0.061661,1.998,10
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P1104_A","Edad del productor titular (años)",0.048106,1.559,11
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P901","Solicitud de crédito agropecuario",0.044237,1.433,12
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P301A_3","Rotación de cultivos",0.041672,1.35,13
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P101","Experiencia agrícola independiente (años)",0.03996,1.295,14
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P236","Uso de abono orgánico",0.030806,0.998,15
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P1106","Lengua materna del titular",0.020809,0.674,16
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P1103","Sexo del productor titular",0.00926,0.3,17
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P111_1","Tenencia propia de parcela",0.0086,0.279,18
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P701","Capacitación agropecuaria (3 años)",0.007062,0.229,19
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P801","Asociatividad (cooperativa/comité)",0.005231,0.169,20
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P704","Asistencia técnica agropecuaria (3 años)",0.002391,0.077,21
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"P905","Seguro agropecuario",0.001051,0.034,22
+"LightGBM_Ex_Ante","Ex_Ante","REGION","1","Costa",36802,1134726.66,"CODIGO","Condición jurídica del productor",0,0,23
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"CCDD","Departamento",0.420314,14.903,1
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"REGION","Región natural",0.404032,14.326,2
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P204_TIPO","Tipo de cultivo",0.397647,14.099,3
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P240","Uso de plaguicidas",0.299583,10.622,4
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P208","Forma de conducción del cultivo",0.286757,10.167,5
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P238","Uso de fertilizantes químicos",0.258952,9.181,6
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P104_SUP_ha","Superficie total de la UA (ha)",0.174405,6.184,7
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"NUM_PARCELAS","Número de parcelas",0.136134,4.827,8
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P214","Uso de semilla certificada",0.134618,4.773,9
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P1105","Nivel educativo del titular",0.059445,2.108,10
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P901","Solicitud de crédito agropecuario",0.047195,1.673,11
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P101","Experiencia agrícola independiente (años)",0.039778,1.41,12
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P1104_A","Edad del productor titular (años)",0.039079,1.386,13
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P301A_3","Rotación de cultivos",0.036346,1.289,14
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P1106","Lengua materna del titular",0.030631,1.086,15
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P236","Uso de abono orgánico",0.023899,0.847,16
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P1103","Sexo del productor titular",0.009833,0.349,17
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P111_1","Tenencia propia de parcela",0.009606,0.341,18
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P701","Capacitación agropecuaria (3 años)",0.00386,0.137,19
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P801","Asociatividad (cooperativa/comité)",0.003421,0.121,20
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P905","Seguro agropecuario",0.003102,0.11,21
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"P704","Asistencia técnica agropecuaria (3 años)",0.001735,0.062,22
+"LightGBM_Ex_Ante","Ex_Ante","REGION","2","Sierra",95466,7508389.83,"CODIGO","Condición jurídica del productor",0,0,23
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P204_TIPO","Tipo de cultivo",0.582704,17.97,1
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"REGION","Región natural",0.577432,17.807,2
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P208","Forma de conducción del cultivo",0.503165,15.517,3
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"CCDD","Departamento",0.346817,10.695,4
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P240","Uso de plaguicidas",0.293092,9.038,5
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P238","Uso de fertilizantes químicos",0.283418,8.74,6
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P104_SUP_ha","Superficie total de la UA (ha)",0.154702,4.771,7
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P214","Uso de semilla certificada",0.119945,3.699,8
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"NUM_PARCELAS","Número de parcelas",0.083305,2.569,9
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P301A_3","Rotación de cultivos",0.045077,1.39,10
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P1105","Nivel educativo del titular",0.043333,1.336,11
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P101","Experiencia agrícola independiente (años)",0.042471,1.31,12
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P1104_A","Edad del productor titular (años)",0.04179,1.289,13
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P236","Uso de abono orgánico",0.038064,1.174,14
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P901","Solicitud de crédito agropecuario",0.026912,0.83,15
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P1106","Lengua materna del titular",0.022426,0.692,16
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P111_1","Tenencia propia de parcela",0.014139,0.436,17
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P801","Asociatividad (cooperativa/comité)",0.00734,0.226,18
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P1103","Sexo del productor titular",0.006651,0.205,19
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P701","Capacitación agropecuaria (3 años)",0.006604,0.204,20
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P704","Asistencia técnica agropecuaria (3 años)",0.002337,0.072,21
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"P905","Seguro agropecuario",0.000984,0.03,22
+"LightGBM_Ex_Ante","Ex_Ante","REGION","3","Selva",26453,1812679.91,"CODIGO","Condición jurídica del productor",0,0,23
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"REGION","Región natural",0.429725,14.705,1
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P204_TIPO","Tipo de cultivo",0.422595,14.461,2
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"CCDD","Departamento",0.38494,13.172,3
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P208","Forma de conducción del cultivo",0.362077,12.39,4
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P240","Uso de plaguicidas",0.311562,10.661,5
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P238","Uso de fertilizantes químicos",0.270956,9.272,6
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P104_SUP_ha","Superficie total de la UA (ha)",0.168535,5.767,7
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P214","Uso de semilla certificada",0.143741,4.919,8
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"NUM_PARCELAS","Número de parcelas",0.120654,4.129,9
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P1105","Nivel educativo del titular",0.056854,1.946,10
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P901","Solicitud de crédito agropecuario",0.043353,1.484,11
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P1104_A","Edad del productor titular (años)",0.040491,1.386,12
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P101","Experiencia agrícola independiente (años)",0.040267,1.378,13
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P301A_3","Rotación de cultivos",0.038434,1.315,14
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P1106","Lengua materna del titular",0.028144,0.963,15
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P236","Uso de abono orgánico",0.027102,0.927,16
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P111_1","Tenencia propia de parcela",0.010285,0.352,17
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P1103","Sexo del productor titular",0.009216,0.315,18
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P701","Capacitación agropecuaria (3 años)",0.004678,0.16,19
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P801","Asociatividad (cooperativa/comité)",0.004296,0.147,20
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P905","Seguro agropecuario",0.002513,0.086,21
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"P704","Asistencia técnica agropecuaria (3 años)",0.001908,0.065,22
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","1","Persona Natural",154424,10451499.4,"CODIGO","Condición jurídica del productor",0,0,23
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P204_TIPO","Tipo de cultivo",0.551283,16.832,1
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P208","Forma de conducción del cultivo",0.478379,14.606,2
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P240","Uso de plaguicidas",0.417684,12.753,3
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"REGION","Región natural",0.404293,12.344,4
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P238","Uso de fertilizantes químicos",0.403599,12.323,5
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P104_SUP_ha","Superficie total de la UA (ha)",0.179904,5.493,6
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P214","Uso de semilla certificada",0.166026,5.069,7
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1105","Nivel educativo del titular",0.149405,4.562,8
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1104_A","Edad del productor titular (años)",0.131235,4.007,9
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"NUM_PARCELAS","Número de parcelas",0.094331,2.88,10
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P901","Solicitud de crédito agropecuario",0.054423,1.662,11
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"CCDD","Departamento",0.049928,1.524,12
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P301A_3","Rotación de cultivos",0.046871,1.431,13
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P101","Experiencia agrícola independiente (años)",0.034679,1.059,14
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P236","Uso de abono orgánico",0.033202,1.014,15
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1106","Lengua materna del titular",0.026004,0.794,16
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P1103","Sexo del productor titular",0.017127,0.523,17
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P701","Capacitación agropecuaria (3 años)",0.016069,0.491,18
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P704","Asistencia técnica agropecuaria (3 años)",0.00698,0.213,19
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P801","Asociatividad (cooperativa/comité)",0.00576,0.176,20
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P111_1","Tenencia propia de parcela",0.005582,0.17,21
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"P905","Seguro agropecuario",0.002373,0.072,22
+"LightGBM_Ex_Ante","Ex_Ante","CODIGO","2","Empresa Agropecuaria",4297,4297,"CODIGO","Condición jurídica del productor",0,0,23

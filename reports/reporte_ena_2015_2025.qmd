@@ -1,0 +1,650 @@
+---
+title: "Modelado Predictivo Tabular, Explicabilidad TreeSHAP y Simulación Contrafactual de la Orientación Comercial Agrícola en el Perú 2015–2025"
+author:
+  - name: "Anderson Brian Flores Suaña"
+    email: "brian.fss821@gmail.com"
+    affiliations:
+      - name: "Facultad de Ingeniería Estadística e Informática (FINESI), Universidad Nacional del Altiplano de Puno, Puno, Perú"
+  - name: "Harrison Capia Tintaya"
+    email: "hacapoxd@gmail.com"
+    affiliations:
+      - name: "Facultad de Ingeniería Estadística e Informática (FINESI), Universidad Nacional del Altiplano de Puno, Puno, Perú"
+  - name: "Danny Christian Lopez Pajsi"
+    email: "dannylopez@est.unap.edu.pe"
+    affiliations:
+      - name: "Facultad de Ingeniería Estadística e Informática (FINESI), Universidad Nacional del Altiplano de Puno, Puno, Perú"
+lang: es
+bibliography: referencias_ena.bib
+bibliographystyle: ieee
+abstract: |
+  En el agro peruano persiste una elevada proporción de cultivos destinados al autoconsumo (56.76% ponderado en 2025), mientras las intervenciones públicas de articulación comercial enfrentan riesgos de filtración fiscal hacia unidades ya integradas al mercado. Este estudio desarrolla un marco reproducible en R, DuckDB, targets y Quarto de aprendizaje automático tabular, explicabilidad exacta y simulación contrafactual para predecir la orientación comercial por cultivo y optimizar la focalización agraria. Mediante procesamiento fuera de memoria en DuckDB se consolidaron 1,267,692 cultivos cosechados (281,462 unidades agropecuarias anuales) de diez campañas de la Encuesta Nacional Agropecuaria (ENA 2015–2025) con ponderación muestral oficial. Bajo validación estrictamente futura (2015–2023 entrenamiento, 2024 validación y 2025 prueba ciega sin traslape de productores), se compararon ElasticNet, LightGBM y XGBoost en escenarios Completo (27 variables) y Ex-Ante (23 variables pre-cosecha). En 2025, LightGBM Completo alcanzó un ROC-AUC ponderado de 0.8980 y superó en +0.0854 a ElasticNet ($p = 0.001$) con calibración casi unitaria ($\beta = 1.0079$). TreeSHAP reveló un umbral no lineal de comercialización en 0.1154 ha cosechadas, y la simulación contrafactual guiada por dicho umbral elevó la tasa comercial proyectada de 40.62% a 57.92% sin gasto en unidades ya articuladas, ofreciendo un criterio operativo para programas como el PP 0121.
+keywords:
+  - "Aprendizaje automático tabular"
+  - "comercialización agrícola"
+  - "LightGBM"
+  - "TreeSHAP"
+  - "simulación contrafactual"
+  - "Encuesta Nacional Agropecuaria"
+format:
+  typst:
+    citeproc: false
+    papersize: us-letter
+    columns: 2
+    margin:
+      x: 1.65cm
+      top: 1.85cm
+      bottom: 1.95cm
+    fontsize: 9.5pt
+    section-numbering: "I.A.1."
+    template-partials:
+      - typst-template.typ
+    fig-align: center
+  html:
+    citeproc: true
+    embed-resources: true
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    theme: cosmo
+    fig-align: center
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+# Lectura robusta UTF-8 usando exclusivamente rutas relativas (compatible con Positron)
+read_utf8 <- function(path, colClasses = NA) {
+  read.csv(
+    path,
+    stringsAsFactors = FALSE,
+    encoding         = "UTF-8",
+    check.names      = FALSE,
+    colClasses       = colClasses
+  )
+}
+
+fmt_int <- function(x) format(round(as.numeric(x)), big.mark = ",", trim = TRUE, scientific = FALSE)
+fmt_dec <- function(x, d = 2) formatC(as.numeric(x), format = "f", digits = d, big.mark = ",")
+fmt_num <- function(x, d = 4) sprintf(paste0("%.", d, "f"), as.numeric(x))
+fmt_sgn <- function(x, d = 4) sprintf(paste0("%+.", d, "f"), as.numeric(x))
+
+# 1. Auditorias y EDA (Modulo 01 - 02b)
+aud_filt <- read_utf8("../results/04_exploracion/auditoria_filtros_y_formulas_02.csv", colClasses = "character")
+aud_rej  <- read_utf8("../results/04_exploracion/auditoria_rechazos_csv.csv")
+aud_part <- read_utf8("../results/04_exploracion/auditoria_particion_temporal.csv")
+aud_anio <- read_utf8("../results/04_exploracion/auditoria_anual_2015_2025.csv")
+eda_num  <- read_utf8("../results/04_exploracion/eda_tabla1_numericas.csv")
+eda_cat  <- read_utf8("../results/04_exploracion/eda_tabla1_categoricas.csv")
+
+# 2. Modelamiento y Validacion (Modulo 04)
+val_mod  <- read_utf8("../results/05_modelamiento/metricas_valid2024_6modelos.csv")
+roll_cv  <- read_utf8("../results/05_modelamiento/metricas_rolling_origin_6modelos.csv")
+
+# 3. Evaluacion ciega Test 2025 y Subgrupos (Modulo 05)
+test_mod <- read_utf8("../results/06_evaluacion_test/metricas_test2025_6modelos_con_ic95.csv")
+boot_par <- read_utf8("../results/06_evaluacion_test/comparacion_pareada_bootstrap_test2025.csv")
+sub_grp  <- read_utf8("../results/06_evaluacion_test/metricas_subgrupos_test2025.csv")
+
+# 4. Explicabilidad SHAP (Modulo 06a)
+shap_dep <- read_utf8("../results/07_shap_y_graficos/shap_dependencia_y_umbrales_test2025.csv")
+shap_est <- read_utf8("../results/07_shap_y_graficos/shap_estabilidad_spearman_modelos_y_periodos.csv")
+log_06a  <- readLines("../results/07_shap_y_graficos/progreso_06a.log", warn = FALSE, encoding = "UTF-8")
+
+# 5. Simulacion contrafactual (Modulo 07)
+sim_pal  <- read_utf8("../results/08_resultados/simulacion_palancas_2025.csv")
+sim_esc  <- read_utf8("../results/08_resultados/simulacion_escenarios_2025.csv")
+sim_seg  <- read_utf8("../results/08_resultados/simulacion_segmentacion_retorno_2025.csv")
+
+# Sincronizacion automatica de figuras 300 DPI a subcarpeta local (requerido por sandbox Typst)
+dir.create("figuras", showWarnings = FALSE, recursive = TRUE)
+figs_src <- c(
+  "../results/07_shap_y_graficos/fig1_comparacion_6modelos_test2025.png",
+  "../results/07_shap_y_graficos/fig2_shap_beeswarm_completo_vs_exante.png",
+  "../results/07_shap_y_graficos/fig3_curvas_dependencia_no_lineal_top6.png",
+  "../results/07_shap_y_graficos/fig4_estabilidad_spearman_modelos_y_periodos.png",
+  "../results/07_shap_y_graficos/fig5_heterogeneidad_shap_region_y_codigo.png",
+  "../results/08_resultados/ej_01_palancas_impacto_2025.png",
+  "../results/08_resultados/ej_02_escenarios_y_segmentacion_2025.png",
+  "../results/08_resultados/ej_03_heatmap_region_area_2025.png"
+)
+stopifnot(all(file.exists(figs_src)))
+invisible(file.copy(figs_src, file.path("figuras", basename(figs_src)), overwrite = TRUE))
+
+# Helpers de consulta determinista
+get_filt <- function(k) aud_filt$valor[aud_filt$concepto == k][1]
+
+get_test <- function(m, ev = "Ponderado_FACTOR") {
+  test_mod[test_mod$Modelo == m & test_mod$Evaluacion == ev, ][1, ]
+}
+
+get_val <- function(m, ev = "Ponderado_FACTOR") {
+  val_mod[val_mod$Modelo == m & val_mod$Evaluacion == ev, ][1, ]
+}
+
+get_roll <- function(m, fold_tag, ev = "Ponderado_FACTOR") {
+  roll_cv[roll_cv$Modelo == m & roll_cv$Fold == fold_tag & roll_cv$Evaluacion == ev, ][1, ]
+}
+
+get_boot <- function(a, b, met, ev = "Ponderado_FACTOR") {
+  boot_par[boot_par$Modelo_A == a & boot_par$Modelo_B == b &
+           boot_par$Metrica == met & boot_par$Evaluacion == ev, ][1, ]
+}
+
+get_sub <- function(m, etiq, ev = "Ponderado_FACTOR") {
+  sub_grp[sub_grp$Modelo == m & sub_grp$Etiqueta_Subgrupo == etiq & sub_grp$Evaluacion == ev, ][1, ]
+}
+
+get_umbral <- function(m, var) {
+  vals <- shap_dep$umbral_cruce_cero[shap_dep$Modelo == m & shap_dep$variable == var]
+  as.numeric(na.omit(vals)[1])
+}
+
+parse_additivity <- function(tag) {
+  lin <- grep(paste0("\\[", tag, "\\].*max\\|diff\\|"), log_06a, value = TRUE)[1]
+  sub(".*max\\|diff\\|\\s*=\\s*([0-9.eE+-]+).*", "\\1", lin)
+}
+
+# Extraccion dinamica de indicadores clave
+row_tr <- aud_part[grepl("^1\\.", aud_part$Conjunto), ][1, ]
+row_va <- aud_part[grepl("^2\\.", aud_part$Conjunto), ][1, ]
+row_te <- aud_part[grepl("^3\\.", aud_part$Conjunto), ][1, ]
+row_f22_v <- aud_part[aud_part$Conjunto == "Rolling Fold_2022 - Valid", ][1, ]
+
+lgb_c  <- get_test("LightGBM_Completo")
+lgb_cm <- get_test("LightGBM_Completo", "Muestral")
+lgb_e  <- get_test("LightGBM_Ex_Ante")
+xgb_c  <- get_test("XGBoost_Completo")
+xgb_e  <- get_test("XGBoost_Ex_Ante")
+en_c   <- get_test("ElasticNet_Completo")
+en_e   <- get_test("ElasticNet_Ex_Ante")
+
+val_lgb_c <- get_val("LightGBM_Completo")
+val_xgb_c <- get_val("XGBoost_Completo")
+val_xgb_e <- get_val("XGBoost_Ex_Ante")
+val_en_c  <- get_val("ElasticNet_Completo")
+val_en_e  <- get_val("ElasticNet_Ex_Ante")
+
+sub_costa  <- get_sub("LightGBM_Completo", "Costa")
+sub_sierra <- get_sub("LightGBM_Completo", "Sierra")
+sub_selva  <- get_sub("LightGBM_Completo", "Selva")
+sub_puno   <- get_sub("LightGBM_Completo", "Puno")
+sub_ucay   <- get_sub("LightGBM_Completo", "Ucayali")
+sub_pnat   <- get_sub("LightGBM_Completo", "Persona Natural")
+sub_emp    <- get_sub("LightGBM_Completo", "Empresa Agropecuaria")
+sub_en_sel <- get_sub("ElasticNet_Completo", "Selva")
+sub_en_uca <- get_sub("ElasticNet_Completo", "Ucayali")
+
+b_lgb_en_auc <- get_boot("LightGBM_Completo", "ElasticNet_Completo", "AUC_ROC")
+b_lgb_en_bri <- get_boot("LightGBM_Completo", "ElasticNet_Completo", "Brier_Score")
+b_lgb_xgb_auc <- get_boot("LightGBM_Completo", "XGBoost_Completo", "AUC_ROC")
+b_lgb_xgb_mcc <- get_boot("LightGBM_Completo", "XGBoost_Completo", "MCC")
+b_lgb_ex_auc  <- get_boot("LightGBM_Completo", "LightGBM_Ex_Ante", "AUC_ROC")
+b_lgb_ex_bri  <- get_boot("LightGBM_Completo", "LightGBM_Ex_Ante", "Brier_Score")
+b_ex_en_mcc   <- get_boot("LightGBM_Ex_Ante", "ElasticNet_Ex_Ante", "MCC")
+
+u_p217    <- get_umbral("LightGBM_Completo", "P217_SUP_ha")
+u_prod    <- get_umbral("LightGBM_Completo", "PRODUCCION_KG")
+u_gasto   <- get_umbral("LightGBM_Completo", "P1001A_TOTAL")
+u_p104_c  <- get_umbral("LightGBM_Completo", "P104_SUP_ha")
+u_p104_e  <- get_umbral("LightGBM_Ex_Ante", "P104_SUP_ha")
+u_parc_e  <- get_umbral("LightGBM_Ex_Ante", "NUM_PARCELAS")
+
+est_lgb_xgb_c <- shap_est[shap_est$Comparacion == "LightGBM Completo vs. XGBoost Completo", ][1, ]
+est_lgb_xgb_e <- shap_est[shap_est$Comparacion == "LightGBM Ex-Ante vs. XGBoost Ex-Ante", ][1, ]
+est_temp_lgb  <- shap_est[shap_est$Tipo_Estabilidad == "Temporal_Periodos" & grepl("^LightGBM", shap_est$Modelo_o_Escenario), ]
+est_temp_all  <- shap_est[shap_est$Tipo_Estabilidad == "Temporal_Periodos", ]
+
+esc0 <- sim_esc[grepl("^0\\.", sim_esc$Escenario), ][1, ]
+esc1 <- sim_esc[grepl("^1\\.", sim_esc$Escenario), ][1, ]
+esc2 <- sim_esc[grepl("^2\\.", sim_esc$Escenario), ][1, ]
+esc3 <- sim_esc[grepl("^3\\.", sim_esc$Escenario), ][1, ]
+seg_zg <- sim_seg[grepl("^2\\.", sim_seg$Segmento_Prob_Base), ][1, ]
+seg_ac <- sim_seg[grepl("^1\\.", sim_seg$Segmento_Prob_Base), ][1, ]
+peso_total_2025 <- sum(sim_seg$Peso_Nacional_Pond)
+filtracion_pct  <- sum(sim_seg$Pct_Nacional_Pond[grepl("^[34]\\.", sim_seg$Segmento_Prob_Base)])
+pct_sierra_autoc <- eda_cat$pct_en_grupo_0[eda_cat$variable == "REGION" & eda_cat$etiqueta_nivel == "Sierra"][1]
+
+# Candados programaticos de integridad (impiden divergencia entre resumen y resultados reales)
+stopifnot(
+  as.integer(get_filt("filas_limpias_modelo")) == 1267692L,
+  as.integer(get_filt("uas_unicas_con_anio"))  == 281462L,
+  sum(aud_rej$filas_rechazadas, na.rm = TRUE)  == 0L,
+  row_te$Traslape_UA_Anterior                  == 0L,
+  abs(lgb_c$AUC_ROC - 0.8980)                  < 1e-4,
+  abs(b_lgb_en_auc$Delta_Puntual - 0.0854)     < 1e-4,
+  abs(lgb_c$Calib_Pendiente - 1.0079)          < 1e-4,
+  abs(u_p217 - 0.1154)                         < 1e-4,
+  abs(esc0$Nueva_Tasa_Comercial_Pond_pct - 40.62) < 1e-2,
+  abs(esc3$Nueva_Tasa_Comercial_Pond_pct - 57.92) < 1e-2
+)
+```
+
+# Introducción
+
+La articulación de los pequeños productores agrarios a los mercados constituye un desafío estructural persistente en el Perú. Según los microdatos oficiales de la Encuesta Nacional Agropecuaria (ENA) del Instituto Nacional de Estadística e Informática (INEI) [@inei2023ena], en la campaña 2025 el `r fmt_dec(lgb_c$Baseline_Mayoritaria * 100, 2)`% de los cultivos cosechados a escala poblacional ponderada se destinó al autoconsumo, frente a una tasa comercial de `r fmt_dec(lgb_c$Tasa_Venta_Obs * 100, 2)`%. Este agregado oculta brechas territoriales e institucionales profundas: mientras la Costa (`r fmt_dec(sub_costa$tasa_venta_obs * 100, 2)`%) y la Selva (`r fmt_dec(sub_selva$tasa_venta_obs * 100, 2)`%) superan el promedio nacional, la Sierra permanece en `r fmt_dec(sub_sierra$tasa_venta_obs * 100, 2)`% (descendiendo a `r fmt_dec(sub_puno$tasa_venta_obs * 100, 2)`% en Puno frente a `r fmt_dec(sub_ucay$tasa_venta_obs * 100, 2)`% en Ucayali). Asimismo, las explotaciones conducidas por personas naturales registran `r fmt_dec(sub_pnat$tasa_venta_obs * 100, 2)`% de comercialización (rendimiento mediano de `r fmt_int(get_filt("rend_kgha_cod1_p50"))` kg/ha), en contraste con `r fmt_dec(sub_emp$tasa_venta_obs * 100, 2)`% en empresas agropecuarias (`r fmt_int(get_filt("rend_kgha_cod2_p50"))` kg/ha). Esta estructura dual concuerda con la teoría de trampas de semi-subsistencia basadas en activos, donde la insuficiencia de tierra, capital operativo y tecnología impide la inserción autónoma al mercado [@barrett2008smallholder; @carter2006economics; @escobal2012transaction; @guirkinger2008credit].
+
+La política agraria peruana canaliza recursos mediante programas presupuestales por resultados como el Programa Presupuestal 0121 del MIDAGRI, monitoreado con indicadores de la ENA [@inei2023ena]. Sin embargo, asignar subsidios o servicios técnicos sin estimar la probabilidad individual de comercialización filtra recursos hacia el `r fmt_dec(esc0$Nueva_Tasa_Comercial_Pond_pct, 2)`% (aproximadamente `r fmt_dec(filtracion_pct, 1)`%) de cultivos ya articulados en la línea base, desplazando la demanda comercial privada (*crowding out*) y reduciendo la eficiencia fiscal [@jayne2013input; @duflo2011nudging]. Simultáneamente, el gasto uniforme sobre unidades en autoconsumo extremo diluye el retorno marginal que podría concentrarse en productores cercanos al umbral de transición. En los términos de Mullainathan y Spiess [@mullainathan2017machine], priorizar qué unidades y palancas maximizan la transición al mercado constituye un problema de política basada en predicción (*prediction policy problem*), donde la generalización fuera de muestra y la calibración probabilística determinan directamente la eficiencia presupuestal.
+
+La literatura especializada aborda la comercialización agrícola desde vertientes poco integradas a escala nacional multianual. Desde la microeconomía agraria, los modelos de hogares no separables [@dejanvry1991peasant] y de costos de transacción fijos y proporcionales [@key2000transactions; @fafchamps2005selling] explican la autarquía productiva, mientras estudios en el Perú documentan que la reducción de costos de transacción beneficia de forma desigual a productores con mayores activos [@escobal2012transaction], que el racionamiento crediticio reduce 26% el valor productivo [@guirkinger2008credit] y que el envío de precios por SMS eleva los precios de venta entre 13% y 14% e incrementa la participación comercial [@nakasone2013role]. Revisiones comparativas sobre encuestas agrarias [@carletto2017agricultural], extensión digital [@fabregas2019realizing] y cooperativas rurales [@bernard2009reaching] refuerzan el papel central de la heterogeneidad entre productores.
+
+No obstante, los modelos paramétricos lineales como Logit, Probit o ElasticNet [@friedman2010regularization] imponen fronteras aditivas que limitan la detección automática de umbrales abruptos e interacciones de orden superior [@storm2020machine]. En datos tabulares heterogéneos, los ensambles de árboles potenciados por gradiente (GBDT), como LightGBM [@ke2017lightgbm] y XGBoost [@chen2016xgboost], superan consistentemente a modelos lineales y redes neuronales profundas por sus sesgos inductivos alineados a los ejes [@shwartzziv2022tabular; @grinsztajn2022tree]. Para atender las exigencias de transparencia en decisiones públicas [@arrieta2020explainable; @rudin2019stop], los valores exactos TreeSHAP [@lundberg2017unified; @lundberg2020local] permiten auditar atribuciones locales y globales con garantías axiomáticas, mientras las perturbaciones condicionales individualizadas [@goldstein2015peeking] posibilitan simulaciones ex ante respetando la distinción epistemológica entre sensibilidad predictiva e inferencia causal [@mullainathan2017machine; @hernan2019second; @athey2019machine].
+
+En el agro peruano persiste un vacío metodológico: no existe un marco reproducible a escala multianual (más de 1.26 millones de cultivos) que combine ponderación muestral compleja [@pfeffermann1993role; @kish1992weighting], control estricto de fuga temporal y contemporánea [@kapoor2023leakage], inferencia por conglomerados de productor [@field2007bootstrapping; @cameron2008bootstrap], estabilidad explicativa verificada [@nogueira2018stability] y simulación prescriptiva de palancas. Por consiguiente, el objetivo de este estudio es desarrollar, validar y auditar un flujo reproducible en R, DuckDB, `targets` y Quarto que integre modelado predictivo tabular (`ElasticNet`, `LightGBM` y `XGBoost` en especificaciones Completa y Ex-Ante), explicabilidad exacta TreeSHAP y simulación contrafactual condicional sobre la ENA 2015–2025, con el fin de identificar umbrales no lineales de comercialización y evaluar estrategias fiscalmente eficientes de focalización agraria.
+
+# Datos
+
+## Fuente, Ingesta y Perfil del Universo Limpio
+
+Se utilizaron los microdatos oficiales de la ENA ejecutada por el INEI en coordinación con el MIDAGRI y el MEF [@inei2023ena], cuyo diseño muestral probabilístico de áreas cubre los 24 departamentos y el Callao en dos dominios jurídicos: persona natural (`CODIGO = 1`) y empresa agropecuaria (`CODIGO = 2`). Se integraron diez campañas homogéneas (2015–2019 y 2021–2025), excluyendo 2014 (196,962 filas) por ausencia estructural de variables estandarizadas en hectáreas y kilogramos, y 2020 por suspensión del operativo estadístico durante la pandemia.
+
+La consolidación se ejecutó fuera de memoria en DuckDB 2.0.0 [@raasveldt2019duckdb] con un límite de 3 GB de RAM y auditoría de lectura (`store_rejects = true`, con `r sum(aud_rej$filas_rechazadas)` rechazos CSV). A partir de `r fmt_int(get_filt("total_filas_brutas"))` registros brutos, una cascada determinista excluyó `r fmt_int(get_filt("excluidas_resfin_no_1"))` entrevistas incompletas (`RESFIN != 1`), `r fmt_int(get_filt("excluidas_tipo_no_123"))` registros ajenos a cultivos agrícolas cosechables (tipos distintos a 1–3) y `r fmt_int(get_filt("excluidas_p219_invalida"))` filas con factor de conversión física `P219` inválido (`r fmt_int(get_filt("excluidas_sin_info_venta"))` descartes adicionales por falta de venta). La matriz final consolidó **`r fmt_int(get_filt("filas_limpias_modelo"))` cultivos cosechados** en **`r fmt_int(get_filt("uas_unicas_con_anio"))` unidades agropecuarias (UA) anuales** (`r fmt_int(get_filt("uas_unicas_sin_anio"))` UAs únicas sin año), ordenados por `(ANIO, LLAVE_UA)` con huella XOR `r get_filt("hash_determinista_filas")` y almacenados en Parquet ZSTD (14.69 MB).
+
+La variable objetivo binaria (`ORIENTACION_MERCADO`) operacionaliza la participación efectiva en el mercado [@carletto2017agricultural]: toma el valor $y_i = 1$ si el cultivo registró valor de venta (`P220_1_VAL > 0`) o cantidad vendida positiva (`P220_1_CANT_1 > 0`), y $y_i = 0$ en caso de autoconsumo íntegro (`r fmt_int(eda_num$n_vende_1[1])` comerciales y `r fmt_int(eda_num$n_autoconsumo_0[1])` de autoconsumo en el periodo). Para preservar validez poblacional bajo probabilidades desiguales de selección, todos los modelos y métricas principales incorporan el factor oficial `FACTOR_PRODUCTOR` [@pfeffermann1993role; @kish1992weighting], asignando peso censal unitario ($1.0$) a 255 registros de empresas de 2015 sin ponderador en origen. En 2025, los `r fmt_int(row_te$Filas)` cultivos muestrales de `r fmt_int(row_te$Productores_UA)` UAs expanden a **`r fmt_int(peso_total_2025)` cultivos nacionales**, con una brecha entre la tasa comercial ponderada (`r fmt_dec(row_te$Pct_Vende_Ponderado, 2)`%) y la muestral (`r fmt_dec(row_te$Pct_Vende_Muestral, 2)`%) que confirma la informatividad del diseño muestral [@pfeffermann1993role].
+
+La @tbl-eda sintetiza el perfil descriptivo del universo limpio generado dinámicamente desde las tablas auditadas. Todas las diferencias entre cultivos comerciales y de autoconsumo resultan altamente significativas ($p < 0.001$ en pruebas Mann–Whitney y $\chi^2$), evidenciando tres rasgos estructurales: los cultivos comerciales operan a mayor escala física y de gasto monetario, presentan asociaciones marcadamente superiores con insumos modernos e información de precios, y exhiben una fuerte segmentación geográfica con predominio del autoconsumo en la Sierra (`r fmt_dec(pct_sierra_autoc, 2)`% del total no comercial).
+
+```{r tbl-eda}
+#| tbl-cap: "Caracterización descriptiva del universo analítico limpio ENA 2015–2025 (N = 1,267,692 cultivos; todas las pruebas Mann–Whitney y chi-cuadrado con p < 0.001)."
+
+num_sub <- eda_num[eda_num$variable != "P1001A_TOTAL_NOMINAL", ]
+etiq_num <- c(
+  P104_SUP_ha   = "Superficie total UA (ha) (P104_SUP_ha)",
+  P217_SUP_ha   = "Superficie cosechada (ha) (P217_SUP_ha)",
+  PRODUCCION_KG = "Producción cosechada (kg) (PRODUCCION_KG)",
+  NUM_PARCELAS  = "Número de parcelas (NUM_PARCELAS)",
+  P1001A_TOTAL  = "Gasto agrícola real S/ 2021 (P1001A_TOTAL)",
+  P1104_A       = "Edad productor titular (años) (P1104_A)",
+  P101          = "Experiencia independiente (años) (P101)"
+)
+
+tab_num <- data.frame(
+  Variable = unname(etiq_num[num_sub$variable]),
+  NA_pct   = fmt_dec(num_sub$pct_na, 2),
+  Comercial = sprintf("%s [%s–%s]", fmt_dec(num_sub$mediana_1, 2), fmt_dec(num_sub$q1_1, 2), fmt_dec(num_sub$q3_1, 2)),
+  Autoconsumo = sprintf("%s [%s–%s]", fmt_dec(num_sub$mediana_0, 2), fmt_dec(num_sub$q1_0, 2), fmt_dec(num_sub$q3_0, 2)),
+  Asoc = rep("p < 0.001", nrow(num_sub)),
+  stringsAsFactors = FALSE
+)
+
+cat_spec <- list(
+  list(v = "REGION",  lbl = "Región natural (REGION): Costa / Sierra / Selva", lvls = c("Costa", "Sierra", "Selva")),
+  list(v = "P238",    lbl = "Fertilizantes químicos (P238): Sí / No", lvls = c("Sí", "No")),
+  list(v = "P240",    lbl = "Control fitosanitario (P240): Sí / No", lvls = c("Sí", "No")),
+  list(v = "P214",    lbl = "Semilla certificada (P214): Sí / No cert. / Perm.", lvls = c("Semilla certificada", "Semilla no certificada", "No aplica (Cultivo permanente)")),
+  list(v = "P208",    lbl = "Conducción (P208): Homog. / Asoc. / Disp.", lvls = c("Homogéneo", "Asociado", "Disperso")),
+  list(v = "P707_1",  lbl = "Info. precios venta (P707_1): Sí / No", lvls = c("Sí", "No")),
+  list(v = "P204_TIPO", lbl = "Tipo cultivo (P204_TIPO): Trans. / Perm. est. / Cont.", lvls = c("Transitorio", "Permanente estacional", "Permanente continua")),
+  list(v = "P1106",   lbl = "Lengua materna (P1106): Cast. / Quechua / Aimara", lvls = c("Castellano", "Quechua", "Aimara")),
+  list(v = "P901",    lbl = "Solicitud crédito (P901): Sí / No", lvls = c("Sí", "No")),
+  list(v = "CODIGO",  lbl = "Condición jurídica (CODIGO): P. Natural / Empresa", lvls = c("Persona Natural", "Empresa Agropecuaria"))
+)
+
+tab_cat <- do.call(rbind, lapply(cat_spec, function(sp) {
+  d <- eda_cat[eda_cat$variable == sp$v, ]
+  idx <- match(sp$lvls, d$etiqueta_nivel)
+  d_ord <- d[idx, ]
+  data.frame(
+    Variable    = sp$lbl,
+    NA_pct      = fmt_dec(d_ord$pct_na[1], 2),
+    Comercial   = paste(fmt_dec(d_ord$pct_en_grupo_1, 2), collapse = " / "),
+    Autoconsumo = paste(fmt_dec(d_ord$tasa_venta_nivel_pct, 2), collapse = " / "),
+    Asoc        = paste0("V = ", fmt_num(d_ord$v_cramer[1], 4)),
+    stringsAsFactors = FALSE
+  )
+}))
+
+sep_row <- data.frame(
+  Variable    = "--- Panel B: Categóricas clave ---",
+  NA_pct      = "% NA",
+  Comercial   = "Part. en y=1 (%)",
+  Autoconsumo = "Tasa venta nivel (%)",
+  Asoc        = "V Cramér",
+  stringsAsFactors = FALSE
+)
+
+tab_eda_all <- rbind(tab_num, sep_row, tab_cat)
+knitr::kable(
+  tab_eda_all,
+  col.names = c("Variable (Panel A: Numéricas)", "% NA", "Comercial (y=1): Med [Q1–Q3]", "Autoconsumo (y=0): Med [Q1–Q3]", "Prueba / Asoc."),
+  align     = c("l", "r", "c", "c", "r"),
+  row.names = FALSE
+)
+```
+
+# Metodología
+
+El flujo analítico se estructuró en diez módulos secuenciales (`R/00` a `R/09`) orquestados mediante el grafo acíclico dirigido de `targets` [@landau2021targets] y entorno congelado `renv`, operando por debajo de 3 GB de RAM. El pipeline integra configuración (`R/00`), ingesta DuckDB (`R/01`), ingeniería y exploración (`R/02`–`R/02b`), partición temporal (`R/03`), entrenamiento y validación (`R/04`), evaluación ciega con bootstrap (`R/05`), explicabilidad SHAP (`R/06a`–`R/06b`), simulación prescriptiva (`R/07`–`R/08`) y renderizado reproducible (`R/09`). Para cuantificar el aporte no lineal y prevenir fugas de datos (*data leakage*) [@kapoor2023leakage], se comparan tres familias (`ElasticNet`, `LightGBM` y `XGBoost`) en dos escenarios: **Completo (27 predictores: 7 numéricos y 20 categóricos)** y **Ex-Ante (23 predictores)**, que excluye las cuatro variables contemporáneas de cosecha (`PRODUCCION_KG`, `P217_SUP_ha`, `P707_1` y `P1001A_TOTAL`).
+
+## Preprocesamiento de Datos
+
+Las reglas deterministas de limpieza se verificaron mediante aserciones automáticas (`stopifnot`) previo al particionamiento: reconstrucción de superficies en hectáreas (`P104_SUP_ha`, `P217_SUP_ha`), emparejamiento de insumos por código de cultivo (`P204_COD = P234_COD`), restricción demográfica al productor titular, anulación a `NA` de `r get_filt("null_p217_micro_anuladas_lt_1m2")` micro-superficies ($< 0.0001$ ha) y verificación de cero inconsistencias en edad ($[14, 105]$ años), experiencia (`P101 <= P1104_A`) y ventas con cosecha nula. Para garantizar comparabilidad monetaria, `P1001A_TOTAL` se deflactó a soles constantes base 2021 ($\text{IPC}_{2021} = 100.00$) usando la serie anual oficial INEI/BCRP ($84.88$ en 2015 a $119.46$ en 2025):
+
+$$\text{GastoReal}_{i,t} = \text{GastoNominal}_{i,t} \times \frac{100.00}{\text{IPC}_t}.$$
+
+Se excluyeron `P212` y `P213` por salto estructural del cuestionario (`P213` presenta `r get_filt("p213_nulo_o_invalido_pct")`% de `NA` globales y `r get_filt("p213_salto_estructural_secano_pct_sobre_p212_1")`% en secano `P212 = 1`), así como identificadores muestrales (`ESTRATO`, `ANIO`, `P219_EQUIV_KG` y `LLAVE_UA`).
+
+Todo parámetro de codificación y escalado se estimó estrictamente en la ventana de entrenamiento (*Train-only*) [@kapoor2023leakage]. En la rama de árboles (`LightGBM` y `XGBoost`), los valores faltantes se preservaron nativamente bajo el enfoque *Missingness Incorporated in Attributes* (MIA) [@twala2008good; @chen2016xgboost], distinguiendo `NA` del código `"0"` (*No aplica*), y las 20 categóricas se codificaron a enteros $1\dots K$ remapeando niveles no vistos a `NA`. En la rama lineal (`ElasticNet`), cada numérica con faltantes recibió una bandera binaria `*_isNA`, imputación por mediana de `Train`, winsorización en $P_{99.9}$, transformación $\log(1 + x)$ en las cinco variables de cola pesada (`P104_SUP_ha`, `P217_SUP_ha`, `PRODUCCION_KG`, `P1001A_TOTAL` y `NUM_PARCELAS`) y estandarización *z-score*; los `NA` y niveles huérfanos categóricos se asignaron a `"Desconocido"` (o moda de `Train`), generando matrices dispersas *one-hot* de 85 columnas (`Completo`) y 78 (`Ex-Ante`).
+
+## Evaluación de Estacionariedad
+
+Al tratarse de cortes transversales repetidos de una encuesta de áreas con renovación muestral y no de una serie temporal univariada, no procede aplicar pruebas de raíces unitarias ni diferenciación sobre `ORIENTACION_MERCADO`. La estabilidad temporal se auditó en dos niveles: distribución interanual 2015–2025 y estabilidad predictiva fuera de tiempo mediante validación cruzada expansiva *Rolling-Origin CV* (2022, 2023 y 2024) [@bergmeir2012use].
+
+La tasa comercial ponderada osciló en una banda estructural acotada entre `r fmt_dec(min(aud_anio$pct_vende_ponderado), 2)`% (`r aud_anio$ANIO[which.min(aud_anio$pct_vende_ponderado)]`) y `r fmt_dec(max(aud_anio$pct_vende_ponderado), 2)`% (`r aud_anio$ANIO[which.max(aud_anio$pct_vende_ponderado)]`), con incrementos graduales de escala física y gasto real post-2021 absorbidos por la deflación IPC. En *Rolling-Origin CV*, con reajuste *Train-only* en cada pliegue, no se detectó *concept drift*: el ROC-AUC ponderado promedio fue `r fmt_num(get_roll("LightGBM_Completo", "Promedio_2022_2024")$AUC_ROC)` $\pm$ `r fmt_num(get_roll("LightGBM_Completo", "DE_2022_2024")$AUC_ROC)` en `LightGBM Completo`, `r fmt_num(get_roll("XGBoost_Completo", "Promedio_2022_2024")$AUC_ROC)` $\pm$ `r fmt_num(get_roll("XGBoost_Completo", "DE_2022_2024")$AUC_ROC)` en `XGBoost Completo` y `r fmt_num(get_roll("ElasticNet_Completo", "Promedio_2022_2024")$AUC_ROC)` $\pm$ `r fmt_num(get_roll("ElasticNet_Completo", "DE_2022_2024")$AUC_ROC)` en `ElasticNet Completo`, confirmando estabilidad funcional para proyectar sobre 2025.
+
+## Modelos Implementados y Validación Temporal
+
+Las tres familias minimizan la pérdida logarítmica binaria ponderada por el factor normalizado $\tilde{w}_i = w_i / \bar{w}$ [@pfeffermann1993role], con su penalización específica $\Omega(\theta)$:
+
+$$\mathcal{L}_w(\theta) = -\frac{1}{\sum_{i=1}^N \tilde{w}_i} \sum_{i=1}^N \tilde{w}_i \big[ y_i \log \hat{p}_i + (1 - y_i)\log(1 - \hat{p}_i) \big] + \Omega(\theta),$$
+
+donde $\hat{p}_i = (1 + e^{-F(\mathbf{x}_i; \theta)})^{-1}$. La comparación contrapone tres arquitecturas con parada temprana a 100 rondas en `Valid 2024` y verificación de reproducibilidad serializada con error máximo absoluto $< 10^{-12}$:
+
+- **ElasticNet (Modelo 1):** regresión logística penalizada $L_1/L_2$ mediante descenso cíclico por coordenadas (`glmnet`) [@friedman2010regularization] sobre la matriz dispersa escalada *Train-only*, seleccionada temporalmente en `Valid 2024` sobre $\alpha \in \{0.1, 0.5, 0.9\}$ ($\alpha = 0.9$, $\lambda = 1.109 \times 10^{-4}$, $\tau^* =$ `r fmt_num(en_c$Umbral_Tau_Opt, 3)` en `Completo`; $\lambda = 8.524 \times 10^{-5}$, $\tau^* =$ `r fmt_num(en_e$Umbral_Tau_Opt, 3)` en `Ex-Ante`).
+- **LightGBM (Modelo 2):** GBDT *leaf-wise* sobre histogramas con partición óptima $O(K \log K)$ de sus 20 variables categóricas nativas [@ke2017lightgbm; @shwartzziv2022tabular; @grinsztajn2022tree] (`learning_rate = 0.04`, `num_leaves = 63`, `max_depth = 8`, `min_data_in_leaf = 100`, `feature_fraction = 0.85`, `bagging_fraction = 0.85`, `lambda_l2 = 1.0`, `deterministic = TRUE`; convergencia en 1,054 árboles con $\tau^* =$ `r fmt_num(lgb_c$Umbral_Tau_Opt, 3)` en `Completo` y 310 árboles con $\tau^* =$ `r fmt_num(lgb_e$Umbral_Tau_Opt, 3)` en `Ex-Ante`).
+- **XGBoost (Modelo 3):** GBDT regularizado de segundo orden (`tree_method = "hist"`, manejo *sparsity-aware* de `NA`) [@chen2016xgboost] (`eta = 0.04`, `max_depth = 7`, `min_child_weight = 50`, `subsample = 0.85`, `colsample_bytree = 0.85`, `reg_lambda = 2.0`, `reg_alpha = 0.5`; convergencia en 1,000 árboles con $\tau^* =$ `r fmt_num(xgb_c$Umbral_Tau_Opt, 3)` en `Completo` y 449 árboles con $\tau^* =$ `r fmt_num(xgb_e$Umbral_Tau_Opt, 3)` en `Ex-Ante`, serializado en formato portable `UBJSON`).
+
+Para replicar el despliegue prospectivo y suprimir cualquier fuga cronológica o de entidad [@bergmeir2012use; @kapoor2023leakage], se estableció una partición *Out-of-Time* estricta: `Train (2015–2023)` para estimación de parámetros, `Valid (2024)` para parada temprana, selección de regularización y congelamiento de $\tau^*$, y `Test (2025)` aislado física y programáticamente del módulo `R/04` y evaluado una única vez en `R/05`. La @tbl-particion detalla la partición y los pliegues *Rolling-Origin*, verificando `r row_te$Traslape_UA_Anterior` productores repetidos (`LLAVE_UA_SIN_ANIO`) entre `Train`, `Valid 2024` y `Test 2025` (con un único remanente de `r fmt_int(row_f22_v$Traslape_UA_Anterior)` UAs en el pliegue interno `Fold_2022`).
+
+```{r tbl-particion}
+#| tbl-cap: "Auditoría de la partición temporal estricta (Out-of-Time) y pliegues expansivos Rolling-Origin CV (*excluye 2020 sin operativo ENA)."
+
+anios_cortos <- c(
+  "2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023" = "2015–2023*",
+  "2015, 2016, 2017, 2018, 2019, 2021, 2022"       = "2015–2022*",
+  "2015, 2016, 2017, 2018, 2019, 2021"             = "2015–2021*"
+)
+anios_lbl <- ifelse(aud_part$Anios %in% names(anios_cortos), anios_cortos[aud_part$Anios], aud_part$Anios)
+
+tab_part <- data.frame(
+  Conjunto = sub(" Out-of-Time", "", sub(" Hold-out", "", aud_part$Conjunto)),
+  Campanas = unname(anios_lbl),
+  Cultivos = fmt_int(aud_part$Filas),
+  UAs      = fmt_int(aud_part$Productores_UA),
+  Venta    = fmt_int(aud_part$Clase_1_Vende),
+  Autoc    = fmt_int(aud_part$Clase_0_Autoconsumo),
+  Muest    = fmt_dec(aud_part$Pct_Vende_Muestral, 2),
+  Pond     = fmt_dec(aud_part$Pct_Vende_Ponderado, 2),
+  Trasl    = fmt_int(aud_part$Traslape_UA_Anterior),
+  stringsAsFactors = FALSE
+)
+knitr::kable(
+  tab_part,
+  col.names = c("Conjunto / Pliegue", "Campañas", "Cultivos", "UAs", "Venta (y=1)", "Autoc. (y=0)", "Muest. (%)", "Pond. (%)", "Trasl. UA"),
+  align     = c("l", "l", "r", "r", "r", "r", "r", "r", "r"),
+  row.names = FALSE
+)
+```
+
+## Métricas, Cluster-Bootstrap, TreeSHAP y Simulación Contrafactual
+
+La evaluación principal emplea ponderación poblacional ($w_i = \text{FACTOR\_PRODUCTOR}_i$) junto con auditoría muestral ($w_i = 1$) [@pfeffermann1993role]: discriminación con **ROC-AUC** y **PR-AUC** ponderado [@saito2015precision]; clasificación binaria con **MCC** congelando $\tau^*$ en `Valid 2024` (grilla $[0.10, 0.90]$, paso $0.005$) [@chicco2020advantages]; reglas estrictamente propias **Log-Loss** y **Brier Score** [@gneiting2007strictly]; y calibración logística $(\alpha_c, \beta_c)$ más **ECE** en 10 deciles con tamaño efectivo de Kish $n_{\text{eff},d} = W_d^2 / \sum_{i \in B_d} w_i^2$ [@kish1992weighting; @vancalster2019calibration].
+
+Dado el anidamiento de cultivos en unidades agropecuarias (`LLAVE_UA`), los IC 95% y pruebas pareadas se estiman mediante **Cluster-Bootstrap estratificado** ($B =$ `r fmt_int(lgb_c$B_Replicas)` réplicas de UAs completas en `REGION × CODIGO`) [@field2007bootstrapping; @cameron2008bootstrap], con $p$-valores bilaterales acotados a $1/(B+1) \approx 0.001$. La interpretabilidad se calcula mediante **TreeSHAP exacto** en escala *log-odds* sobre el 100% de `Test 2025` [@lundberg2017unified; @lundberg2020local] verificando aditividad $|\phi_0 + \sum_{j=1}^p \phi_{ij} - \text{logit}(\hat{p}_i)| < 10^{-4}$, Linear SHAP agrupado en `ElasticNet` [@aas2021explaining] y estabilidad de rangos Spearman $\rho$ [@nogueira2018stability]. Finalmente, la **simulación contrafactual *ceteris paribus*** individualizada [@goldstein2015peeking] evalúa $\Delta \hat{p}_i = \hat{p}(\mathbf{x}_{i,\text{int}}) - \hat{p}(\mathbf{x}_{i,\text{base}})$ y el cruce sobre $\tau^* =$ `r fmt_num(lgb_c$Umbral_Tau_Opt, 3)` expandido nacionalmente, interpretándose estrictamente como sensibilidad predictiva condicional y no como efecto causal experimental [@hernan2019second; @athey2019machine].
+
+## Reproducibilidad y Entorno Computacional
+
+El flujo completo ha sido diseñado para ejecutarse de forma determinista y auditable en **Positron**, **VS Code** y **R** utilizando exclusivamente rutas relativas, sin dependencias de LaTeX ni rutas absolutas de disco. La @tbl-entorno documenta automáticamente desde la sesión activa de R el entorno de compilación, las versiones exactas de los paquetes de modelado y la auditoría programática ejecutada al generar este PDF.
+
+```{r tbl-entorno}
+#| tbl-cap: "Auditoría automática del entorno computacional y parámetros de reproducibilidad (extraídos dinámicamente en tiempo de compilación)."
+
+get_pkg_ver <- function(p) {
+  if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else "N/D"
+}
+
+quarto_ver <- tryCatch({
+  out <- system2("quarto", "--version", stdout = TRUE, stderr = FALSE)
+  if (length(out) > 0 && nzchar(out[1])) trimws(out[1]) else "Quarto CLI"
+}, error = function(e) "Quarto CLI")
+
+tab_env <- data.frame(
+  Componente = c(
+    "Intérprete R y Plataforma",
+    "Motor de publicación Quarto",
+    "Orquestación y entorno aislado",
+    "Ingesta y modelado (paquetes)",
+    "Gráficos y reporte (paquetes)",
+    "Semillas y determinismo",
+    "Huella XOR matriz limpia (Parquet)",
+    "Estado aserciones stopifnot()"
+  ),
+  Detalle = c(
+    sprintf("%s (%s)", R.version.string, R.version$platform),
+    sprintf("Quarto %s (motor Typst integrado, 2 columnas IEEE)", quarto_ver),
+    sprintf("targets %s | renv %s (renv.lock congelado)", get_pkg_ver("targets"), get_pkg_ver("renv")),
+    sprintf("duckdb %s | lightgbm %s | xgboost %s | glmnet %s", get_pkg_ver("duckdb"), get_pkg_ver("lightgbm"), get_pkg_ver("xgboost"), get_pkg_ver("glmnet")),
+    sprintf("ggplot2 %s | knitr %s | rmarkdown %s | Matrix %s", get_pkg_ver("ggplot2"), get_pkg_ver("knitr"), get_pkg_ver("rmarkdown"), get_pkg_ver("Matrix")),
+    "Semilla fija 2025L | PRAGMA threads=1 en DuckDB | deterministic=TRUE en LightGBM",
+    sprintf("%s (%s filas; 0 rechazos CSV; 0 traslape UA)", get_filt("hash_determinista_filas"), fmt_int(get_filt("filas_limpias_modelo"))),
+    sprintf("OK (Test25 AUC=%.4f | Umbral=%.4f ha | Esc3=%.2f%%)", lgb_c$AUC_ROC, u_p217, esc3$Nueva_Tasa_Comercial_Pond_pct)
+  ),
+  stringsAsFactors = FALSE
+)
+knitr::kable(
+  tab_env,
+  col.names = c("Componente reproducible", "Especificación verificada automáticamente"),
+  align     = c("l", "l"),
+  row.names = FALSE
+)
+```
+
+Para reproducir los resultados y volver a generar este PDF desde **Positron** o terminal en la raíz del proyecto: (1) restaurar el entorno con `renv::restore()`; (2) opcionalmente re-ejecutar el pipeline completo sobre los microdatos ENA del INEI con `targets::tar_make()` (los artefactos ya procesados en `results/` permiten recompilar el paper en segundos sin re-entrenar los modelos); y (3) abrir `reports/reporte_ena_2015_2025.qmd` en Positron y presionar **Render** (o ejecutar `source("R/09_renderizar_reporte_quarto.R"); ejecutar_09_renderizar_quarto()`).
+
+# Resultados
+
+Se reportan los resultados sobre el conjunto ciego `Test 2025` (`r fmt_int(row_te$Filas)` cultivos; `r fmt_int(row_te$Productores_UA)` UAs; `r fmt_int(peso_total_2025)` cultivos expandidos). La @tbl-test25, la @tbl-bootstrap y la @fig-comp6 concentran las métricas ponderadas, las pruebas pareadas por *Cluster-Bootstrap* ($B =$ `r fmt_int(lgb_c$B_Replicas)`) y el ranking SHAP comparativo de las seis especificaciones.
+
+```{r tbl-test25}
+#| tbl-cap: "Desempeño predictivo y calibración en el conjunto ciego Test 2025 (N = 158,721 cultivos; 35,687 UAs; evaluación ponderada por FACTOR_PRODUCTOR con IC 95% Cluster-Bootstrap, B = 1,000)."
+
+m_ord <- c("LightGBM_Completo", "XGBoost_Completo", "ElasticNet_Completo",
+           "LightGBM_Ex_Ante", "XGBoost_Ex_Ante", "ElasticNet_Ex_Ante")
+tp <- test_mod[test_mod$Evaluacion == "Ponderado_FACTOR", ]
+tp <- tp[match(m_ord, tp$Modelo), ]
+
+tab_t25 <- data.frame(
+  Modelo  = gsub("_", " ", tp$Modelo),
+  Vars    = tp$N_Vars,
+  Tau     = fmt_num(tp$Umbral_Tau_Opt, 3),
+  ROC     = sprintf("%.4f [%.4f–%.4f]", tp$AUC_ROC, tp$AUC_ROC_IC95_Inf, tp$AUC_ROC_IC95_Sup),
+  PR      = sprintf("%.4f [%.4f–%.4f]", tp$AUC_PR, tp$AUC_PR_IC95_Inf, tp$AUC_PR_IC95_Sup),
+  MCC     = sprintf("%.4f [%.4f–%.4f]", tp$MCC, tp$MCC_IC95_Inf, tp$MCC_IC95_Sup),
+  F1      = fmt_num(tp$F1_Score),
+  Brier   = fmt_num(tp$Brier_Score),
+  LogLoss = fmt_num(tp$LogLoss),
+  ECE     = fmt_num(tp$ECE),
+  Beta    = fmt_num(tp$Calib_Pendiente),
+  stringsAsFactors = FALSE
+)
+knitr::kable(
+  tab_t25,
+  col.names = c("Modelo", "V.", "τ*", "ROC-AUC [IC 95%]", "PR-AUC [IC 95%]", "MCC [IC 95%]", "F1", "Brier", "LogLoss", "ECE", "β cal."),
+  align     = c("l", "r", "r", "c", "c", "c", "r", "r", "r", "r", "r"),
+  row.names = FALSE
+)
+```
+
+```{r tbl-bootstrap}
+#| tbl-cap: "Pruebas de hipótesis pareadas mediante Cluster-Bootstrap estratificado por LLAVE_UA (B = 1,000; evaluación ponderada en Test 2025)."
+
+pares <- list(
+  c("LightGBM_Completo", "ElasticNet_Completo", "LightGBM Comp. vs. ElasticNet Comp."),
+  c("XGBoost_Completo",  "ElasticNet_Completo", "XGBoost Comp. vs. ElasticNet Comp."),
+  c("LightGBM_Completo", "XGBoost_Completo",    "LightGBM Comp. vs. XGBoost Comp."),
+  c("LightGBM_Ex_Ante",  "ElasticNet_Ex_Ante",  "LightGBM Ex-A. vs. ElasticNet Ex-A."),
+  c("LightGBM_Ex_Ante",  "XGBoost_Ex_Ante",     "LightGBM Ex-A. vs. XGBoost Ex-A."),
+  c("LightGBM_Completo", "LightGBM_Ex_Ante",    "LightGBM Comp. vs. LightGBM Ex-A.")
+)
+
+fmt_bcell <- function(a, b, met) {
+  r <- get_boot(a, b, met)
+  sprintf("%+.4f [%.4f, %.4f] (p=%.3f)", r$Delta_Puntual, r$Delta_IC95_Inf, r$Delta_IC95_Sup, r$P_Valor_Empirico)
+}
+
+tab_boot <- do.call(rbind, lapply(pares, function(pr) {
+  data.frame(
+    Comparacion = pr[3],
+    dROC = fmt_bcell(pr[1], pr[2], "AUC_ROC"),
+    dPR  = fmt_bcell(pr[1], pr[2], "AUC_PR"),
+    dMCC = fmt_bcell(pr[1], pr[2], "MCC"),
+    dLL  = fmt_bcell(pr[1], pr[2], "LogLoss"),
+    stringsAsFactors = FALSE
+  )
+}))
+knitr::kable(
+  tab_boot,
+  col.names = c("Comparación pareada (A vs. B)", "ΔROC-AUC [IC 95%] (p)", "ΔPR-AUC [IC 95%] (p)", "ΔMCC [IC 95%] (p)", "ΔLogLoss [IC 95%] (p)"),
+  align     = c("l", "c", "c", "c", "c"),
+  row.names = FALSE
+)
+```
+
+![Importancia relativa SHAP ponderada (Top-12) en Test 2025: comparativa entre LightGBM, XGBoost y ElasticNet en escenarios Completo (27v) y Ex-Ante (23v).](figuras/fig1_comparacion_6modelos_test2025.png){#fig-comp6 width=95%}
+
+## Resultado Obtenido por XGBoost
+
+En `Valid 2024` ponderado, `XGBoost Completo` alcanzó ROC-AUC $=$ `r fmt_num(val_xgb_c$AUC_ROC)` (MCC $=$ `r fmt_num(val_xgb_c$MCC)`) y `XGBoost Ex-Ante` obtuvo `r fmt_num(val_xgb_e$AUC_ROC)` (MCC $=$ `r fmt_num(val_xgb_e$MCC)`). Al proyectarse sobre `Test 2025` (@tbl-test25 y @fig-comp6), generalizó sin degradación temporal en ambos escenarios y logró la menor discrepancia de calibración global entre todas las arquitecturas ($\text{ECE} =$ `r fmt_num(xgb_c$ECE)`). Su regularización de segundo orden y el tratamiento *sparsity-aware* [@chen2016xgboost] reprodujeron las mismas no linealidades territoriales y de escala que `LightGBM`: la descomposición TreeSHAP (aditividad máxima `r parse_additivity("XGBoost_Completo")`) arrojó una concordancia inter-modelo de Spearman $\rho =$ `r fmt_num(est_lgb_xgb_c$Spearman_Rho)` ($p =$ `r formatC(est_lgb_xgb_c$P_Valor, format = "e", digits = 2)`, `r est_lgb_xgb_c$Overlap_Top10`/10 en el Top-10; $\rho =$ `r fmt_num(est_lgb_xgb_e$Spearman_Rho)` en `Ex-Ante`), descartando sensibilidad a un algoritmo particular.
+
+## Resultado Obtenido por ElasticNet
+
+La selección temporal en `Valid 2024` (ROC-AUC $=$ `r fmt_num(val_en_c$AUC_ROC)` en `Completo` y `r fmt_num(val_en_e$AUC_ROC)` en `Ex-Ante`) favoreció una penalización predominantemente $L_1$ ($\alpha = 0.9$), suprimiendo exactamente a cero los coeficientes de `P704` (`Completo`) y `P905` (`Ex-Ante`). En `Test 2025` (@tbl-test25 y @tbl-bootstrap), el referente lineal queda significativamente rezagado frente a los ensambles de árboles ($p =$ `r fmt_num(b_lgb_en_auc$P_Valor_Empirico, 3)` en todas las métricas de `Completo` y $p \le$ `r fmt_num(b_ex_en_mcc$P_Valor_Empirico, 3)` en `Ex-Ante`) y exhibe sub-calibración en extremos ($\beta_{\text{cal}} =$ `r fmt_num(en_c$Calib_Pendiente)`). La explicabilidad Linear SHAP agrupada (aditividad `r parse_additivity("ElasticNet_Completo")`) evidencia la causa estructural de este rezago: al imponer una frontera aditiva monótona en $\log(1+x)$, `ElasticNet` subestima drásticamente la importancia de la superficie cosechada (`P217_SUP_ha` cae al décimo puesto frente al primero en los GBDT, @fig-comp6) y colapsa en ecosistemas no lineales como la Selva (ROC-AUC $=$ `r fmt_num(sub_en_sel$AUC_ROC)`, descendiendo a `r fmt_num(sub_en_uca$AUC_ROC)` en Ucayali).
+
+## Resultado Obtenido por LightGBM
+
+`LightGBM Completo` obtuvo el mejor desempeño global tanto en `Valid 2024` (ROC-AUC $=$ `r fmt_num(val_lgb_c$AUC_ROC)`, MCC $=$ `r fmt_num(val_lgb_c$MCC)`) como en el conjunto ciego `Test 2025` (@tbl-test25), combinando máxima discriminación (ROC-AUC $=$ `r fmt_num(lgb_c$AUC_ROC)` ponderado y `r fmt_num(lgb_cm$AUC_ROC)` muestral), mínimo error probabilístico (Brier $=$ `r fmt_num(lgb_c$Brier_Score)`, LogLoss $=$ `r fmt_num(lgb_c$LogLoss)`) y calibración virtualmente unitaria ($\beta_{\text{cal}} =$ `r fmt_num(lgb_c$Calib_Pendiente)`). Como predice el efecto de diseño de Kish [@kish1992weighting], la mayor amplitud de sus IC 95% ponderados frente a los muestrales refleja la varianza adicional inducida por los factores de expansión heterogéneos.
+
+La auditoría **TreeSHAP** sobre el 100% de `Test 2025` verificó aditividad exacta con error máximo de `r parse_additivity("LightGBM_Completo")` (`Completo`) y `r parse_additivity("LightGBM_Ex_Ante")` (`Ex-Ante`). Como ilustra la @fig-beeswarm, el poder explicativo en `Completo` se concentra en la escala física del cultivo (`P217_SUP_ha`, `PRODUCCION_KG`), la especialización productiva (`P204_TIPO`), la geografía (`CCDD`, `REGION`), la información de precios (`P707_1`) y los insumos estacionales (`P240`, `P214`, `P238`), mientras que los servicios institucionales tradicionales (`P701`, `P704`, `P801`) ocupan los últimos lugares con contribuciones marginales despreciables. Al retirar las cuatro variables contemporáneas en `Ex-Ante`, la estructura explicativa se transfiere coherentemente hacia determinantes pre-cosecha de territorio, tipo y conducción del cultivo e insumos.
+
+![Distribución local-a-global beeswarm de valores TreeSHAP en escala log-odds para LightGBM Completo (27v) frente a LightGBM Ex-Ante (23v) en Test 2025.](figuras/fig2_shap_beeswarm_completo_vs_exante.png){#fig-beeswarm width=95%}
+
+Las curvas de dependencia no lineal (@fig-dependencia) identifican quiebres estructurales precisos donde la contribución media atraviesa cero ($\text{SHAP} = 0$). La transición hacia el mercado requiere superar un piso mínimo de **`r fmt_num(u_p217)` ha** cosechadas (`P217_SUP_ha`) y **S/ `r fmt_dec(u_gasto, 2)`** de gasto agrícola real (`P1001A_TOTAL`). En contraste, la producción (`PRODUCCION_KG`) describe una **U invertida**: supera el umbral comercial a partir de **`r fmt_dec(u_prod, 2)` kg**, pero desciende y retorna al cuadrante negativo por encima de **6 t**, capturando cultivos forrajeros o voluminosos retenidos para consumo pecuario interno cuando se controla por superficie. De forma concordante, la superficie total de la UA (`P104_SUP_ha`) invierte su signo por encima de **`r fmt_dec(u_p104_c, 2)` ha** en `Completo` (fincas extensivas con múltiples lotes de subsistencia) y cruza a positivo en **`r fmt_dec(u_p104_e, 2)` ha** en `Ex-Ante`, mientras la fragmentación parcelaria (`NUM_PARCELAS`) penaliza la inserción comercial al exceder **`r fmt_dec(u_parc_e, 2)` parcelas**. Finalmente, la @fig-estabilidad demuestra invarianza explicativa temporal entre 2015–2023, 2024 y 2025 ($\rho \in [`r fmt_num(min(est_temp_lgb$Spearman_Rho))`,\ `r fmt_num(max(est_temp_all$Spearman_Rho))`]$, 100% de solapamiento Top-5 y Top-10 en `LightGBM`) [@nogueira2018stability].
+
+![Curvas de dependencia no lineal TreeSHAP y umbrales exactos de cruce SHAP = 0 en Test 2025.](figuras/fig3_curvas_dependencia_no_lineal_top6.png){#fig-dependencia width=95%}
+
+![Auditoría de estabilidad del ranking de importancia SHAP por correlación de Spearman y solapamiento Top-5/Top-10 entre modelos y periodos (2015–2025).](figuras/fig4_estabilidad_spearman_modelos_y_periodos.png){#fig-estabilidad width=94%}
+
+## Heterogeneidad por Subgrupos y Simulación Prescriptiva
+
+En la desagregación territorial de `LightGBM Completo`, la discriminación ponderada resulta más alta en **Selva** (ROC-AUC $=$ `r fmt_num(sub_selva$AUC_ROC)`) y **Costa** (`r fmt_num(sub_costa$AUC_ROC)`) que en **Sierra** (`r fmt_num(sub_sierra$AUC_ROC)`), donde se concentra el `r fmt_dec(sub_sierra$n / row_te$Filas * 100, 1)`% de la muestra y Puno constituye el dominio más restrictivo (`r fmt_num(sub_puno$AUC_ROC)` bajo `r fmt_dec(sub_puno$tasa_venta_obs * 100, 2)`% de venta). Por condición jurídica, **Empresa Agropecuaria** (`r fmt_num(sub_emp$AUC_ROC)`) supera a **Persona Natural** (`r fmt_num(sub_pnat$AUC_ROC)`). Como muestra la @fig-subgrupos, la escala del cultivo domina en Costa y Selva, mientras en la Sierra ganan peso relativo la ubicación departamental y el acceso a información de precios. La ablación `Completo` frente a `Ex-Ante` (@tbl-bootstrap) confirma una reducción estadísticamente significativa ($\Delta\text{ROC-AUC} =$ `r fmt_sgn(-b_lgb_ex_auc$Delta_Puntual)`, $\Delta\text{Brier} =$ `r fmt_sgn(-b_lgb_ex_bri$Delta_Puntual)`, $p =$ `r fmt_num(b_lgb_ex_auc$P_Valor_Empirico, 3)`), pero demuestra que el modelo pre-cosecha conserva calibración robusta ($\beta_{\text{cal}} =$ `r fmt_num(lgb_e$Calib_Pendiente)`) suficiente para focalización anticipada.
+
+![Heterogeneidad de los determinantes TreeSHAP por región natural y condición jurídica en Test 2025.](figuras/fig5_heterogeneidad_shap_region_y_codigo.png){#fig-subgrupos width=95%}
+
+La @tbl-simulacion, @fig-ej01, @fig-ej02 y @fig-ej03 resumen la simulación contrafactual *ceteris paribus* sobre la línea base predicha ponderada de 2025 (`r fmt_dec(esc0$Nueva_Tasa_Comercial_Pond_pct, 2)`% a $\tau^* =$ `r fmt_num(lgb_c$Umbral_Tau_Opt, 3)`). Dos resultados dominan la evaluación de palancas individuales (@fig-ej01): primero, **semilla certificada en transitorios (`P214`)** e **información de precios (`P707_1`)** concentran la mayor capacidad de conversión en la Zona Gris ($0.15 \le \hat{P} < 0.445$), superando holgadamente a los insumos químicos (`P240`, `P238`) y al crédito aislado (`P901`); segundo, la auditoría de servicios institucionales aislados (`P701`, `P704`, `P801`) arroja desplazamientos nulos o negativos, confirmando que carecen de tracción propia sin soporte productivo ni acceso comercial.
+
+La segmentación por bandas de probabilidad (@fig-ej02) demuestra que restringir el gasto público a unidades con $\hat{P} < 0.445$ suprime **`r fmt_dec(filtracion_pct, 1)`% de filtración fiscal** hacia cultivos ya articulados y concentra la conversión en la **Zona Gris** (`r fmt_dec(seg_zg$Pct_Nacional_Pond, 2)`% nacional), donde el paquete integral alcanza `r fmt_dec(seg_zg$Tasa_Cruce_Integral_Pond_pct, 2)`% de cruce frente a `r fmt_dec(seg_ac$Tasa_Cruce_Integral_Pond_pct, 2)`% en autoconsumo estructural ($\hat{P} < 0.15$). En la comparación presupuestal (@tbl-simulacion, Panel B), el **Escenario 1** de bajo costo (`P707_1` $+$ `P214`) maximiza la eficiencia por sol invertido (`r fmt_dec(esc1$Eficiencia_Conversion_Pond_pct, 2)`% de conversión), mientras el **Escenario 3**, guiado por el umbral TreeSHAP de **`r fmt_num(u_p217)` ha**, eleva la tasa comercial nacional hasta **`r fmt_dec(esc3$Nueva_Tasa_Comercial_Pond_pct, 2)`%** (`r fmt_sgn(esc3$Ganancia_Global_Pond_pp, 2)` p.p.; `r fmt_int(esc3$Exp_Nacional_Convertidos)` cultivos convertidos). Territorialmente (@fig-ej03), las mayores tasas porcentuales corresponden a Costa y Selva, pero el mayor volumen absoluto convertible se concentra en **Sierra – Persona Natural**.
+
+```{r tbl-simulacion}
+#| tbl-cap: "Resultados de la simulación contrafactual ceteris paribus sobre Test 2025 ponderado (10,455,796 cultivos expandidos; ZG: 0.15 <= P < 0.445; 0% gasto en P >= 0.445)."
+
+pal_ord <- c("P214_Trans", "P707_1", "P240", "P238", "Paq_BajoCosto",
+             "Paq_Tecnologico", "Paq_Integral", "P901", "P701", "P704", "P801")
+sp <- sim_pal[match(pal_ord, sim_pal$ID_Palanca), ]
+
+pal_lbl <- c(
+  P214_Trans      = "Semilla certificada transitorios (P214)",
+  P707_1          = "Info. de precios de venta (P707_1)",
+  P240            = "Control fitosanitario (P240)",
+  P238            = "Fertilizantes químicos (P238)",
+  Paq_BajoCosto   = "Paq. Bajo Costo (P707_1 + P214)",
+  Paq_Tecnologico = "Paq. Tecnológico (P707_1+P238+P240)",
+  Paq_Integral    = "Paq. Integral (Precios+Sem.+Fert.+San.)",
+  P901            = "Crédito agropecuario (P901) [Ref.]",
+  P701            = "Capacitación (P701) [Auditoría]",
+  P704            = "Asistencia técnica (P704) [Auditoría]",
+  P801            = "Asociatividad (P801) [Auditoría]"
+)
+
+tab_pA <- data.frame(
+  Item = unname(pal_lbl[sp$ID_Palanca]),
+  Col2 = sp$Costo_Relativo,
+  Col3 = fmt_int(sp$Elegibles_ZonaGris),
+  Col4 = fmt_sgn(sp$Delta_P_Pond_Eleg_pp, 2),
+  Col5 = fmt_sgn(sp$Delta_P_Pond_ZonaGris_pp, 2),
+  Col6 = fmt_dec(sp$Tasa_Conversion_ZG_Pond_pct, 2),
+  Col7 = fmt_int(sp$Exp_Nacional_Convertidos),
+  stringsAsFactors = FALSE
+)
+
+sep_B <- data.frame(
+  Item = "--- Panel B: Escenarios (0% gasto P >= 0.445) ---",
+  Col2 = "Cob. < τ*",
+  Col3 = "Exp. Interv.",
+  Col4 = "Efic. (%)",
+  Col5 = "Nueva Tasa (%)",
+  Col6 = "Gan. (p.p.)",
+  Col7 = "Exp. Conv.",
+  stringsAsFactors = FALSE
+)
+
+esc_lbl <- c(
+  "0. Línea Base 2025 (Sin intervención)",
+  "1. Conservador (Bajo Costo: Precios + Semilla)",
+  "2. Intermedio Focalizado (Paq. Tecnológico)",
+  "3. Óptimo Asignado (SHAP >= 0.1154 ha + BC)"
+)
+tab_pB <- data.frame(
+  Item = esc_lbl,
+  Col2 = ifelse(sim_esc$Pct_Bajo_Umbral_Cubierto == 0, "0%", paste0("Top ", sim_esc$Pct_Bajo_Umbral_Cubierto, "%")),
+  Col3 = fmt_int(sim_esc$Exp_Nacional_Intervenidos),
+  Col4 = ifelse(sim_esc$Eficiencia_Conversion_Pond_pct == 0, "—", fmt_dec(sim_esc$Eficiencia_Conversion_Pond_pct, 2)),
+  Col5 = fmt_dec(sim_esc$Nueva_Tasa_Comercial_Pond_pct, 2),
+  Col6 = fmt_sgn(sim_esc$Ganancia_Global_Pond_pp, 2),
+  Col7 = fmt_int(sim_esc$Exp_Nacional_Convertidos),
+  stringsAsFactors = FALSE
+)
+
+knitr::kable(
+  rbind(tab_pA, sep_B, tab_pB),
+  col.names = c("Panel A: Palanca / Paquete", "Costo / Cob.", "Eleg. ZG (n)", "ΔP Eleg. (p.p.)", "ΔP ZG (p.p.)", "Conv. ZG (%)", "Exp. Conv. (Nac.)"),
+  align     = c("l", "l", "r", "r", "r", "r", "r"),
+  row.names = FALSE
+)
+```
+
+![Impacto contrafactual ceteris paribus en Zona Gris y cultivos expandidos convertidos de las once palancas y paquetes en Test 2025.](figuras/ej_01_palancas_impacto_2025.png){#fig-ej01 width=95%}
+
+![Comparación de escenarios de asignación presupuestal (0% gasto en P >= 0.445) y segmentación del retorno marginal por banda de probabilidad base en Test 2025.](figuras/ej_02_escenarios_y_segmentacion_2025.png){#fig-ej02 width=95%}
+
+![Mapa de calor territorial de tasa de conversión comercial y volumen expandido convertible por región natural, condición jurídica y estrato de superficie en torno a 0.1154 ha.](figuras/ej_03_heatmap_region_area_2025.png){#fig-ej03 width=95%}
+
+## Análisis Comparativo de Modelos
+
+El contraste conjunto de la @tbl-test25 y la @tbl-bootstrap demuestra dos hechos concluyentes. Primero, ambos GBDT superan con alta significancia estadística a `ElasticNet` tanto en `Completo` como en `Ex-Ante` ($p \le$ `r fmt_num(b_ex_en_mcc$P_Valor_Empirico, 3)`), confirmando que en microdatos agropecuarios heterogéneos la restricción lineal acarrea una pérdida sustantiva de precisión y calibración [@shwartzziv2022tabular; @grinsztajn2022tree; @rudin2019stop]. Segundo, `LightGBM` y `XGBoost` son estadísticamente equivalentes en ROC-AUC ($p =$ `r fmt_num(b_lgb_xgb_auc$P_Valor_Empirico, 3)`), PR-AUC y LogLoss, con una ventaja marginal significativa de `LightGBM Completo` en MCC ($p =$ `r fmt_num(b_lgb_xgb_mcc$P_Valor_Empirico, 3)`) respaldada por su partición nativa de 20 variables categóricas.
+
+Operativamente, **`LightGBM Completo (27v)`** es la opción preferente para diagnóstico ex post, monitoreo del PP 0121 y simulación de focalización; **`LightGBM Ex-Ante (23v)`** habilita la selección de beneficiarios antes de la siembra sin fuga de cosecha; **`XGBoost Completo`** actúa como alternativa productiva de respaldo en formato `UBJSON` con mínimo ECE; y **`ElasticNet`** debe reservarse como referente lineal de ablación.
+
+# Discusión
+
+El contraste entre los tres modelos aporta evidencia directa al debate sobre interpretabilidad frente a complejidad [@rudin2019stop]: en la ENA 2015–2025, la equivalencia predictiva entre modelos lineales y ensambles no se sostiene, debido a los sesgos inductivos de los árboles para capturar umbrales discontinuos e interacciones espaciales [@shwartzziv2022tabular; @grinsztajn2022tree; @ke2017lightgbm; @chen2016xgboost; @friedman2010regularization]. Asimismo, el costo computacional de los GBDT es plenamente viable en equipos institucionales ($< 3$ GB de RAM bajo DuckDB y `targets`) [@raasveldt2019duckdb; @landau2021targets], y el riesgo de opacidad se controla sustituyendo aproximaciones subrogadas por TreeSHAP exacto [@lundberg2017unified; @lundberg2020local] auditado por estabilidad inter-modelo y temporal [@nogueira2018stability] y por ablación frente a colinealidad de escala [@aas2021explaining].
+
+Desde la teoría económica agraria, el umbral de **`r fmt_num(u_p217)` ha** cosechadas —junto al piso de gasto real (S/ `r fmt_dec(u_gasto, 2)`) y volumen (`r fmt_dec(u_prod, 2)` kg)— operacionaliza empíricamente el **umbral de Micawber** y la trampa minifundista [@carter2006economics; @barrett2008smallholder; @dejanvry1991peasant]: por debajo de dicha escala, los costos fijos y proporcionales de transporte e información impiden comercializar rentablemente [@key2000transactions; @fafchamps2005selling], agravados por la fragmentación ($>$ `r fmt_dec(u_parc_e, 2)` parcelas). El liderazgo contrafactual de semilla certificada (`P214`) e información de precios (`P707_1`) converge con experimentos aleatorizados en la sierra peruana [@nakasone2013role] y metaanálisis de extensión digital [@fabregas2019realizing], mientras el menor impacto del crédito aislado (`P901`) y de insumos sueltos (`P238`, `P240`) se explica por el racionamiento crediticio por riesgo [@guirkinger2008credit] y las fricciones conductuales de adopción [@duflo2011nudging]. Por su parte, la **paradoja de la U invertida** sobre 6 t y en fincas $>$ `r fmt_dec(u_p104_c, 2)` ha refleja cultivos forrajeros o voluminosos destinados al uso pecuario interno, mientras la ineficacia aislada de capacitación, asistencia técnica y asociatividad (`P701`, `P704`, `P801`) responde a autoselección en programas asistenciales y a la ausencia de excedente comercializable mínimo [@bernard2009reaching; @escobal2012transaction].
+
+En términos fiscales, concentrar la intervención en la **Zona Gris** ($0.15 \le \hat{P} < 0.445$) suprime la filtración del `r fmt_dec(filtracion_pct, 1)`% inherente a los subsidios universales y reduce el riesgo de desplazamiento de mercados privados [@jayne2013input; @duflo2011nudging]. No obstante, como advierten Carletto, Corral y Guelfi [@carletto2017agricultural], ampliar la participación comercial constituye una meta intermedia que requiere complementarse con políticas de bienestar rural y nutrición.
+
+Cuatro limitaciones delimitan el alcance del estudio. Primero, las simulaciones *ceteris paribus* estiman sensibilidades predictivas condicionales observacionales y no efectos causales identificados mediante RCT [@mullainathan2017machine; @hernan2019second; @athey2019machine]. Segundo, los microdatos públicos de la ENA carecen de distancias viales GIS, costos de flete y precios en chacra comparables para cultivos no vendidos. Tercero, la anonimización departamental (`CCDD = NA`) de las `r fmt_int(sub_emp$n)` observaciones de empresas agropecuarias en 2024–2025 por secreto estadístico del INEI restringe la inferencia territorial fina a personas naturales. Cuarto, el análisis opera en equilibrio parcial y no incorpora posibles presiones bajistas sobre precios locales ante una expansión masiva y simultánea de la oferta.
+
+# Conclusiones
+
+## Conclusión General
+
+Respondiendo al objetivo planteado, la integración reproducible de GBDT calibrados, explicabilidad exacta TreeSHAP ponderada por diseño muestral y simulación contrafactual sobre una década de la ENA (2015–2025) conforma un marco preciso, auditable y fiscalmente eficiente para modelar la orientación comercial agrícola, cuantificar sus umbrales estructurales y priorizar políticas de articulación al mercado en el Perú.
+
+## Conclusiones Específicas
+
+En primer término, `LightGBM` y `XGBoost` superan significativamente a `ElasticNet` en discriminación, clasificación balanceada y calibración fuera de tiempo ($p =$ `r fmt_num(b_lgb_en_auc$P_Valor_Empirico, 3)`), siendo `LightGBM Completo` la arquitectura óptima para diagnóstico y focalización (ROC-AUC $=$ `r fmt_num(lgb_c$AUC_ROC)`), `LightGBM Ex-Ante` la opción válida antes de la siembra (ROC-AUC $=$ `r fmt_num(lgb_e$AUC_ROC)`) y `XGBoost` el respaldo portable en `UBJSON`.
+
+En segundo término, la explicabilidad TreeSHAP establece que la comercialización agrícola está gobernada por umbrales no lineales temporalmente invariantes ($\rho \ge$ `r fmt_num(min(est_temp_lgb$Spearman_Rho))`): un piso de `r fmt_num(u_p217)` ha cosechadas y S/ `r fmt_dec(u_gasto, 2)` de gasto real, una respuesta en U invertida en volumen que decae sobre 6 t y una penalización por fragmentación superior a `r fmt_dec(u_parc_e, 2)` parcelas.
+
+En tercer término, la simulación contrafactual confirma una marcada asimetría entre palancas: semilla certificada (`P214`) e información de precios (`P707_1`) lideran la conversión comercial en la Zona Gris, mientras capacitación, asistencia técnica y asociatividad aisladas (`P701`, `P704`, `P801`) muestran efecto nulo o negativo.
+
+Por último, restringir la intervención a $\hat{P} < 0.445$ evita un `r fmt_dec(filtracion_pct, 1)`% de filtración fiscal, permitiendo alcanzar `r fmt_dec(esc1$Eficiencia_Conversion_Pond_pct, 2)`% de eficiencia de conversión con el paquete de bajo costo (Escenario 1) y elevar la tasa comercial proyectada hasta `r fmt_dec(esc3$Nueva_Tasa_Comercial_Pond_pct, 2)`% mediante asignación diferenciada por el umbral de `r fmt_num(u_p217)` ha (Escenario 3).
+
+# Recomendaciones
+
+Para el despliegue institucional en MIDAGRI, Agroideas, PP 0121 e INEI se recomienda, en primer lugar, institucionalizar la validación prospectiva anual del pipeline reproducible con las rondas ENA 2026+, monitoreando de forma continua la pendiente de calibración, el ECE ponderado y la estabilidad Spearman de TreeSHAP para recalibrar $\tau^*$ ante choques climáticos o de precios [@vancalster2019calibration; @lundberg2020local].
+
+En segundo lugar, se sugiere implementar en campo un protocolo escalonado: aplicar `LightGBM Ex-Ante` antes de la siembra para excluir de subsidios directos al `r fmt_dec(filtracion_pct, 1)`% ya articulado, priorizar a **Sierra – Persona Natural** en la Zona Gris con el paquete de bajo costo (`P707_1` por SMS o radio más `P214`) [@fabregas2019realizing; @jayne2013input], reservar paquetes integrales para cultivos $\ge$ `r fmt_num(u_p217)` ha articulando crédito con seguros agrarios [@guirkinger2008credit], y condicionar capacitación y asociatividad a contratos previos de comercialización.
+
+En tercer lugar, futuras investigaciones deben enriquecer los microdatos ENA con fuentes externas —índices satelitales NDVI, anomalías de precipitación, redes viales GIS y precios mayoristas SISAP— y avanzar hacia la identificación causal de efectos heterogéneos mediante **Bosques Causales honestos** (*Causal Forests*), *Double/Debiased Machine Learning* o ensayos aleatorizados (RCT) focalizados en la Zona Gris [@wager2018estimation; @athey2019machine; @nakasone2013role].
