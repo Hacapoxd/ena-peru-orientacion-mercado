@@ -54,4 +54,3 @@ diagnosticos/cache_pdfs/
 *.parquet
 *.rds
 *.ubj
-.Rhistory
