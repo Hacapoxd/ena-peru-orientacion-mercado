@@ -188,26 +188,22 @@ cat("--- C2: BORRADO DE 169 ARCHIVOS Y CARPETAS VACIAS ---\n")
 res_rows <- lapply(seq_len(nrow(targets_del)), function(i) {
   p <- targets_del$ruta[i]
   mb <- actual_mb_del[i]
-  err_msg <- ""
-  ok_flag <- FALSE
-  tryCatch(
+  res_try <- tryCatch(
     {
       code <- unlink(p, recursive = FALSE, force = FALSE)
-      ok_flag <<- identical(code, 0L) && !file.exists(p)
-      if (!ok_flag) {
-        err_msg <<- paste0("unlink devolvio codigo=", code, ", file.exists=", file.exists(p))
-      }
+      ok <- isTRUE(code == 0) && !file.exists(p)
+      err <- if (ok) "" else paste0("unlink devolvio codigo=", code, ", file.exists=", file.exists(p))
+      list(ok = ok, err = err)
     },
     error = function(e) {
-      ok_flag <<- FALSE
-      err_msg <<- conditionMessage(e)
+      list(ok = FALSE, err = conditionMessage(e))
     }
   )
   data.frame(
     ruta = p,
     tamano_MB = mb,
-    borrado = ok_flag,
-    error = err_msg,
+    borrado = res_try$ok,
+    error = res_try$err,
     stringsAsFactors = FALSE
   )
 })
