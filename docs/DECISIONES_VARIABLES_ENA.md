@@ -1,0 +1,215 @@
+# DECISIONES DE VARIABLES Y POBLACIÓN — ENA PERÚ 2015–2025
+
+| Campo | Detalle |
+|---|---|
+| **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
+| **Versión** | 1.1 — 2026-11-29 |
+| **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
+| **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
+| **Evidencia de respaldo** | `diagnosticos/INFORME_REVISION_VARIABLES.md`, `diagnosticos/INFORME_VERIFICACION_PIPELINE.md`, `diagnosticos/INFORME_CUESTIONARIOS_FICHAS.md`, `diagnosticos/INFORME_FILTRO_50HA_Y_P146.md` y sus salidas en `diagnosticos/salidas/` |
+
+> **Regla de uso:** Ningún script del pipeline puede construir, filtrar o excluir una variable de forma distinta a lo escrito aquí. Si algo debe cambiar, primero se actualiza este documento (nueva versión) y luego el código.
+
+---
+
+## 1. Pregunta de investigación y alcance
+
+- **Tipo de estudio:** **predictivo**, no causal. Ningún resultado se interpretará como efecto causal de una variable.
+- **Objetivo:** predecir si un cultivo cosechado se destina (total o parcialmente) a la **venta** (`ORIENTACION_MERCADO`).
+- **Modelo principal:** **Ex-Ante** (24 predictoras disponibles antes o durante el ciclo, sin información de cosecha ni de venta).
+- **Modelo comparativo:** **Completo** (Ex-Ante + 4 variables post-cosecha o simultáneas a la venta). Solo sirve como referencia de techo predictivo.
+- **Unidad de análisis:** el **cultivo cosechado** (una fila del módulo `CAP200AB`) dentro de una Unidad Agropecuaria (UA) en un año. Cada UA aporta en promedio 3.9–4.8 cultivos: la inferencia y la validación deben agrupar por UA/UPM.
+- **Fuente:** ENA (INEI), microdatos `ENA_2014_2024.csv` y `ENA_2025_consolidado.csv` (este último está comprimido en GZIP aunque tenga extensión `.csv`).
+
+---
+
+## 2. Población de estudio
+
+**Definición para el artículo:**
+> Productores agropecuarios **persona natural** con **hasta 50 ha de superficie agrícola cultivada** ("pequeños y medianos productores"), con entrevista completa, en las campañas 2015–2019 y 2021–2025. Se excluyen empresas agropecuarias y comunidades campesinas y nativas (estas últimas excluidas por diseño INEI).
+
+**Justificación oficial:** hasta 2022 el cuestionario `DOC.01.03` abarcaba solo a personas naturales con ≤ 50 ha (fichas técnicas 2015 p. 8 y 2022 p. 7). Desde 2023 el INEI eliminó ese tope (ficha técnica 2023 pp. 7–8). Aplicar el corte a toda la serie mantiene **la misma población en los 10 años**.
+
+### 2.1 Filtros, en este orden exacto
+
+| # | Filtro | Regla | Motivo |
+|---|---|---|---|
+| F1 | Años | `ANIO ∈ {2015…2019, 2021…2025}` | 2014 no tiene variables monetarias/físicas compatibles; **2020 no existe** en la fuente. |
+| F2 | Entrevista completa | `RESFIN = 1` | Elimina entrevistas incompletas o rechazos. |
+| F3 | Persona natural | `CODIGO = 1` | Decisión aprobada. Las empresas no existen en 2021–2023 y no tienen variables sociodemográficas. |
+| F4 | Módulo de cultivos | Filas de `CAP200AB` con `P204_TIPO ∈ {1,2,3}`. Exclusión **explícita** de `CAP200A` (subtabla de pastos por corte): en 2025 vía `MODULO_ORIGEN`; en 2018–2024, exigir `P208` y `P212` no nulos. | Hoy la exclusión ocurre "por accidente" mediante `P219_EQUIV_KG`. Debe ser explícita y verificable. |
+| F5 | Objetivo definible | `P220_1_CANT_1`, `P220_1_CANT_2` o `P220_1_VAL` no nulo | Sin destino de la producción no hay variable objetivo. |
+| F6 | Tamaño | `SUP_AGRICOLA_CULTIVADA ≤ 50 ha` (ver 2.2) en **todos** los años | Homogeneiza la población (Sección 2). |
+
+**Ya no se filtra por `P219_EQUIV_KG`.** Un cultivo con `PRODUCCION_KG` nulo sigue siendo válido para el modelo Ex-Ante.
+
+### 2.2 Variable de corte: superficie agrícola cultivada (`C09`)
+
+| Años | Construcción |
+|---|---|
+| 2015–2022 | `SUM(P1206) × EQUIV de P1202` por UA (superficie con cultivos, Cap. 1200) |
+| 2023–2025 | `SUM(P117_SUP_ha)` por UA con `P115_COD < 9000` (solo cultivos instalados). En 2025 excluir `MODULO_ORIGEN = 'USOSTIERRA'` para no duplicar. |
+
+- **No usar `P104_SUP_ha` para el corte:** incluye bosques y pastos naturales y eliminaría ~4,400 UA de pequeños agricultores en 2015–2022.
+- Validación: con `C09`, solo el 0.31% de las UA de 2015–2022 superan 50 ha (frente al 2.46% con `P104`).
+- Impacto esperado: se pierde ~0.3–0.5% de filas por año en 2015–2022 y ~1.3–1.7% en 2023–2025. El % que vende cambia menos de 0.3 pp.
+- `C09` se usa **solo para filtrar**. No es predictora.
+
+---
+
+## 3. Variable objetivo
+
+| Variable | Regla | Años |
+|---|---|---|
+| `ORIENTACION_MERCADO` | `1` si `P220_1_CANT_1 > 0` **o** `P220_1_CANT_2 > 0` **o** `P220_1_VAL > 0`; `0` en otro caso | 2015–2025 |
+
+- La definición es consistente en toda la serie: los 7 destinos de `P220` no cambian. En 2024–2025 solo se añadieron 2 subcategorías de pérdida dentro de "Otros", que no afectan a "Venta".
+- Se incluye `P220_1_CANT_2 > 0` (cubre 2 filas de 2016 que antes quedaban como 0).
+- `P220_3B` (venta de semilla) solo existe en empresas, así que no aplica con `CODIGO = 1`.
+- Ninguna variable `P220_*` puede usarse como predictora.
+
+---
+
+## 4. Variables predictoras
+
+**Convenciones:**
+- Llave UA: `(ANIO, CCDD, CCPP, CCDI, UPM, ID_UA, UA)`, donde `UPM = CONGLOMERADO` (2015–2022) o `NSEGM` (2023–2025), `ID_UA = NSELUA` (2015–2022) o `ID_PROD` (2023–2025), y **`UA` normalizada sin ceros a la izquierda**.
+- Fórmula de superficie: `ha = (ENT + DEC/1000) × (EQUIV_1 + EQUIV_2/10000)`.
+- Categorías `1 = Sí, 2 = No` se mantienen así salvo indicación.
+- **NA estructural:** cuando el INEI no hizo la pregunta ese año, el valor es `NA` y **nunca se imputa** en `R/02`.
+
+### 4.1 Modelo Ex-Ante (24 variables)
+
+| # | Variable | Nivel | Construcción exacta | Valores / tratamiento | Notas |
+|---|---|---|---|---|---|
+| 1 | `P104_SUP_ha` | UA | **2015:** fórmula con `P104_SUP_1/2` y `P104_EQUIV_1/2` (**sin mezclar `P1202`**). **2016–2017, 2019, 2021–2022:** `P104_SUP_ha` oficial. **2018:** fórmula con `P1202_ENT/DEC/EQUIV`. **2023–2025:** `P104_SUP_ha + COALESCE(P146_SUP_ha, 0)`. | ha ≥ 0 | Superficie total de la UA en los últimos 12 meses. En 2023+ `P104` es "actualmente" y `P146` suma las parcelas adicionales de 12 meses (verificado: igual a `SUM(P147)` en 98–99.7% de UA). Corrige el bug de 2015 (4,634 filas infladas). |
+| 2 | `NUM_PARCELAS` | UA | `P103` (2015–2017, 2019, 2021–2022); `P1201` (2018); `P102 + COALESCE(P145, 0)` (2023–2025) | 1–500 | Desde 2023 `P103` significa "parcelas en el segmento": **nunca usar `P103` en 2023–2025**. |
+| 3 | `P111_1` | UA | `MAX` por UA de tenencia = propietario: `P110_1` (2015–2022), `P111_1` (2023–2025). **Sin `P1215A_1`.** | 1 = tiene ≥ 1 parcela propia; 0 = no | Se define a nivel UA en todos los años porque en 2023 falta la llave de parcela en el 85% de los cultivos. Nombre en el paper: "Tiene al menos una parcela propia". |
+| 4 | `P204_TIPO` | Cultivo | Directo de `CAP200AB` | 1 Transitorio, 2 Permanente estacional, 3 Permanente continuo | Estable 2015–2025. |
+| 5 | `P208` | Cultivo | Directo | 1 Homogéneo, 2 Asociado, 3 Disperso, 4 Vergel | **Es la conducción espacial del cultivo, NO el riego.** Corregir el diccionario anterior. |
+| 6 | `P212` | Cultivo | Directo | 1 Lluvia (secano), 2–7 fuente de agua de riego | 0% NA. Es la variable real de riego vs. secano. **Se reincorpora.** |
+| 7 | `P213` | Cultivo | Si `P212 = 1` → `0`; si `P212 ∈ 2..7` → valor original | 0 Secano/no aplica; 1–8 sistema de riego | El NA coincide 100% con secano por el salto oficial "Pase a 214". **Se reincorpora.** |
+| 8 | `P214` | Cultivo | Si `P204_TIPO ∈ {2,3}` → `0`; si `= 1` → valor original | 0 No aplica (permanente); 1 Certificada; 2 No certificada | Solo se pregunta a transitorios. |
+| 9 | `P236` | Cultivo | Unión con `CAP200E` por llave UA + `P204_COD = P234_COD` | 1/2 | Abono, últimos 12 meses. **Nunca agregar por UA** (varía en ~48% de UA multicultivo). |
+| 10 | `P238` | Cultivo | Igual que `P236` | 1/2 | Fertilizantes. |
+| 11 | `P240` | Cultivo | Igual que `P236` | 1/2 | Plaguicidas. |
+| 12 | `P301A_3` | UA | Directo | 1/2 | Rotación de cultivos. Cambio menor de redacción en 2021. |
+| 13 | `P701` | UA | Directo | 1/2 | Capacitación, últimos 3 años ("mínimo 4 horas" en todos los años). |
+| 14 | `P704` | UA | Directo | 1/2 | Asistencia técnica, últimos 3 años. |
+| 15 | `P801` | UA | Directo | 1/2 | Pertenece a una asociación. |
+| 16 | `P901` | UA | Directo | 1/2; **NA en 2021** | Crédito, últimos 12 meses. Cap. 900 suprimido en 2021. |
+| 17 | `P905` | UA | Directo | 1/2; **NA en 2021** | Seguro agropecuario. |
+| 18 | `P1103` | Titular | Cap. 1100 con `P1102 = 1` | 1 Hombre, 2 Mujer | Siempre filtrar el titular. |
+| 19 | `P1104_A` | Titular | Cap. 1100 con `P1102 = 1` | Edad **15–100** (antes 15–97) | Recupera 334 filas de titulares de 98–100 años. |
+| 20 | `P1105` | Titular | Cap. 1100 con `P1102 = 1` | 1–10; código 99 → NA | Categorías idénticas en todos los años. |
+| 21 | `P1106` | Titular | Cap. 1100 con `P1102 = 1` | 1–7; código 9 → NA; **NA en 2021** | Suprimida en 2021. |
+| 22 | `P101` | UA | Directo | 0–89; **NA en 2018 y 2021**; NA si `P101 > P1104_A` | Años de experiencia independiente. |
+| 23 | `REGION` | UA | Directo (la deriva el INEI por ubigeo) | 1 Costa, 2 Sierra, 3 Selva | No es pregunta del cuestionario. |
+| 24 | `CCDD` | UA | Directo | 01–25 | Sin NA en `CODIGO = 1`. |
+
+### 4.2 Modelo Completo (+4 variables post-cosecha o simultáneas)
+
+| # | Variable | Nivel | Construcción exacta | Valores / tratamiento | Notas |
+|---|---|---|---|---|---|
+| 25 | `P217_SUP_ha` | Cultivo | Oficial cuando existe (2016–2017, 2019, 2021–2025). **2015:** `(P217_SUP_1 + P217_SUP_2/1000) × EQUIV de P104` (**sin `P1202`**). **2018:** igual, pero con `EQUIV de P1202`. | ha; `< 0.0001` → NA; en 2018, NA si `P217 > 10 × P104` (8 filas) | Corrige el bug de 2015 (113 filas infladas hasta 10,000×). |
+| 26 | `PRODUCCION_KG` | Cultivo | `(P219_CANT_1 + P219_CANT_2/1000) × P219_EQUIV_KG` | kg ≥ 0. **Se eliminan** los topes `EQUIV > 1000`, `CANT_1 ≥ 9,999,999` y `CANT_2 ≥ 999` (no son centinelas). Validación por rendimiento: **PENDIENTE** (Sección 10). | `P219_EQUIV_KG` es el peso de **una unidad** de medida, no la producción. Recupera 8,551 cosechas válidas (alfalfa por cortes, forrajes). Incluye producción "cosechó/cosechará" (limitación). |
+| 27 | `P1001A_TOTAL` | UA | Gasto agrícola total, deflactado a soles constantes | S/ ≥ 0 | Excluye insumos de Cap. 200E. Serie de deflactor: **PENDIENTE** (Sección 10). |
+| 28 | `P707_1` | UA | Directo | 1/2 | Uso de información de precios. Simultánea a la venta (riesgo de causalidad inversa). **Nunca en Ex-Ante.** |
+
+---
+
+## 5. Variables excluidas como predictoras
+
+| Variable | Motivo | Uso permitido |
+|---|---|---|
+| `ESTRATO` | Diseño muestral; 4 codificaciones incompatibles entre años | Ninguno en el modelo |
+| `ANIO` | El año de test (2025) nunca se ve en entrenamiento | Partición temporal y estabilidad |
+| `CODIGO` | Constante (`= 1`) tras el filtro F3 | Ninguno |
+| `P1206` (maquinaria) | Solo existe en 2022 (como `P1227`) y 2023–2025 | Posible subanálisis 2022–2025 |
+| `P219_EQUIV_KG` | No es producción (factor de conversión) | Solo para calcular `PRODUCCION_KG` |
+| `P220_*` | Definen la variable objetivo (fuga directa) | Solo para construir `ORIENTACION_MERCADO` |
+| `C09` (superficie cultivada) | Se usa como filtro de población | Solo filtro F6 |
+| `FACTOR`, `FACTOR_PRODUCTOR`, `CONGLOMERADO`, `NSEGM` | Diseño muestral | Pesos e inferencia (Sección 6) |
+
+---
+
+## 6. Diseño muestral (metadatos, no predictoras)
+
+| Elemento | 2015–2022 | 2023–2025 | Regla |
+|---|---|---|---|
+| Marco | IV CENAGRO 2012 (lista) | Marco de áreas MIDAGRI (segmentos) | Cambio oficial documentado en fichas técnicas 2022 y 2023. |
+| UPM | `CONGLOMERADO` | `NSEGM` | Variable única `UPM`. Bootstrap e intervalos de confianza se remuestrean por UPM. |
+| Peso | `FACTOR` | `FACTOR_PRODUCTOR` | Variable única `PESO`, **tomada de la fila del cultivo (`CAP200AB`)**, nunca `MIN()` sobre todos los módulos (corrige 2021: 15,245 filas). |
+| Estrato | No armonizable | No armonizable | No se usa. Limitación documentada. |
+
+- **Hallazgo clave:** al ponderar, el salto 2022→2023 en superficie cosechada desaparece (mediana 0.100 → 0.100 ha). El salto no ponderado es efecto del nuevo muestreo por áreas, y los pesos INEI lo corrigen. **Todas las métricas descriptivas y de evaluación se reportan ponderadas.**
+- Desde 2023 los pesos tienen otra escala (mediana 63 → 14.5, con valores cercanos a 0). La normalización de pesos para entrenar queda **PENDIENTE** (Sección 10).
+
+---
+
+## 7. Partición temporal
+
+| Conjunto | Años | Uso |
+|---|---|---|
+| Train | 2015–2019, 2021–2023 | Ajuste de modelos y preprocesamiento |
+| Valid | 2024 | Early stopping, hiperparámetros y umbral |
+| Test | 2025 | Evaluación final, una sola vez |
+
+- **Análisis de sensibilidad obligatorio:** entrenar solo con 2023 (marco nuevo), validar con 2024 y testear con 2025. Si los resultados se parecen a los de la partición principal, el modelo es robusto al cambio de marco.
+- Ningún cálculo previo al modelado (EDA inferencial, preprocesamiento) puede usar datos de 2024 o 2025.
+
+---
+
+## 8. Correcciones obligatorias al pipeline (`R/01` y `R/02`)
+
+| # | Corrección | Archivo | Evidencia |
+|---|---|---|---|
+| 1 | Filtrar `CODIGO = 1` y quitar `CODIGO` de predictoras | `R/02`, `R/00` | 38,697 filas de empresas en el parquet actual |
+| 2 | Reincorporar `P212` y `P213` (con `0 = secano`) | `R/00`, `R/02` | Ya están en DuckDB; hoy excluidas al 100% |
+| 3 | Tomar el peso de la fila `CAP200AB` | `R/02` | 2021: 15,245 filas con peso de otro módulo |
+| 4 | Usar `P1202` solo en 2018 (no mezclar con `P104` en 2015) | `R/01`, `R/02` | 2015: 4,634 filas (`P104`) y 113 filas (`P217`) distorsionadas |
+| 5 | Quitar `P1215A_1` del `COALESCE` de tenencia | `R/01` | 1,647 filas alteradas |
+| 6 | Eliminar topes de `P219` (`EQUIV > 1000`, `CANT_1`, `CANT_2`) | `R/02` | 8,551 + 10 + 8 registros válidos anulados |
+| 7 | Ingestar y aplicar el corte `C09 ≤ 50 ha` (`P1206`, `P117`, `P115_COD`) | `R/01`, `R/02` | Nueva decisión |
+| 8 | Ingestar `P146`, `P145` (y `P144`) y sumarlas en 2023–2025 | `R/01`, `R/02` | No existen hoy en DuckDB |
+| 9 | Ingestar `MODULO_ORIGEN` y hacer explícito el filtro `CAP200AB` | `R/01`, `R/02` | Hoy depende de `P219_EQUIV_KG` |
+| 10 | Normalizar `UA` (sin ceros a la izquierda) en todas las llaves | `R/01` | Riesgo latente en 2021 |
+| 11 | Edad del titular `15–100` | `R/02` | 334 filas anuladas |
+| 12 | NA en las 8 filas de 2018 con `P217 > 10 × P104` | `R/02` | Error de unidad del INEI |
+| 13 | Construir `ORIENTACION_MERCADO` incluyendo `P220_1_CANT_2` | `R/02` | 2 filas en 2016 |
+| 14 | Quitar el filtro de universo basado en `P219_EQUIV_KG` | `R/02` | Reemplazado por F4 y F5 |
+| 15 | Corregir el diccionario del estudio (`P208`, `P219_EQUIV_KG`, `P204_TIPO`) | `docs/` | Definiciones erróneas |
+
+---
+
+## 9. Limitaciones para el artículo
+
+1. **Cambio de marco muestral en 2023** (lista CENAGRO → áreas MIDAGRI). Se mitiga con pesos INEI, corte ≤ 50 ha y el análisis de sensibilidad 2023→2025.
+2. **2020 no existe**, y 2021 fue un operativo abreviado (sin Cap. 900, `P1106` ni `P101`).
+3. **`P101` no existe en 2018.**
+4. **Producción mezcla cosecha real y estimada** ("cosechó/cosechará"); no hay forma de separarlas desde 2021.
+5. **Periodo de referencia:** en 2018 la superficie y las parcelas vienen de Cap. 1200 ("actualmente"); en 2023–2025 se reconstruyen a 12 meses sumando parcelas adicionales.
+6. **Tenencia (`P111_1`) definida a nivel UA**, no por parcela.
+7. **El estrato muestral no es armonizable**; la inferencia usa solo UPM y pesos.
+8. **Las fichas técnicas no publican la fórmula de calibración** de los factores de expansión.
+9. **Corte de 50 ha aproximado con `C09`:** reproduce el criterio INEI, pero no es idéntico al marco CENAGRO 2012 (0.31% de UA de 2015–2022 lo superan).
+
+---
+
+## 10. Pendientes (requieren decisión antes de construir)
+
+| # | Tema | Opciones | Recomendación |
+|---|---|---|---|
+| P1 | Serie del deflactor para `P1001A_TOTAL` | **APROBADO (v1.1):** IPC Nacional INEI | Guardar en `config/ipc_peru_2015_2025.csv` con fuente, código de serie y fecha de corte |
+| P2 | Regla de validación de `PRODUCCION_KG` | **APROBADO (v1.1):** marcar como NA los rendimientos (kg/ha) físicamente imposibles, con umbral definido **por cultivo** | El umbral exacto se fija con los datos al reconstruir `R/02` y se documenta aquí en la v1.2 |
+| P3 | Normalización de pesos para entrenar | Pesos normalizados por año (suma igual por año) y revisión de extremos | Decidir en la etapa de modelado |
+| P4 | Cuestionario definitivo 2018 | Descargar el definitivo (el disponible es la "I Prueba Piloto") | Opcional; solo para el anexo |
+
+---
+
+## 11. Control de versiones de este documento
+
+| Versión | Fecha | Cambio |
+|---|---|---|
+| 1.0 | 2026-11-28 | Primera versión aprobada: población, filtros, objetivo, 28 variables, exclusiones, diseño muestral, partición, 15 correcciones, limitaciones y pendientes. |
+| 1.1 | 2026-11-29 | Aprobados P1 (deflactor IPC Nacional INEI) y P2 (validación de rendimiento por cultivo). |
