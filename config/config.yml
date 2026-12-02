@@ -1,0 +1,63 @@
+# Configuración global del proyecto ENA Perú 2015-2025
+# Fuente normativa: docs/DECISIONES_VARIABLES_ENA.md (v1.1) y docs/CONTEXTO_PROYECTO_ENA.md
+
+proyecto:
+  nombre: "ENA_Peru_2015_2025_Orientacion_Mercado"
+  version_decisiones: "1.1"
+  documento_decisiones: "docs/DECISIONES_VARIABLES_ENA.md"
+
+# Semilla global para reproducibilidad (particiones, bootstrap UPM, modelos)
+semilla_global: 42
+
+# Rutas relativas a la raíz del proyecto (CONTEXTO §8.1, DEC §1)
+rutas:
+  raw: "data/raw"
+  csv_crudos:
+    ena_2014_2024: "data/raw/ENA_2014_2024.csv"
+    # Nota: archivo comprimido en GZIP pese a extensión .csv (DEC §1)
+    ena_2025: "data/raw/ENA_2025_consolidado.csv"
+  duckdb: "data/processed/ENA_2015_2025.duckdb"
+  processed: "data/processed"
+  results: "results"
+  config: "config"
+  variables_yml: "config/variables.yml"
+  # Deflactor IPC Nacional INEI (DEC §10-P1)
+  ipc_csv: "config/ipc_peru_2015_2025.csv"
+  sql: "sql"
+  models: "models"
+
+# Límites de DuckDB y política de acceso (CONTEXTO §3 y §8.1)
+duckdb:
+  memory_limit: "3GB"
+  threads: 4
+  read_only_default: true
+  escritor_autorizado: "10_ingesta"
+
+# Serie temporal de estudio (DEC §2.1-F1, DEC §6)
+anios:
+  estudio: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023, 2024, 2025]
+  excluido_inexistente: 2020
+  marco_lista_cenagro: [2015, 2016, 2017, 2018, 2019, 2021, 2022]
+  marco_areas_midagri: [2023, 2024, 2025]
+
+# Partición temporal principal y sensibilidad obligatoria (DEC §7)
+particion:
+  principal:
+    train: [2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023]
+    valid: [2024]
+    test: [2025]
+  sensibilidad:
+    train: [2023]
+    valid: [2024]
+    test: [2025]
+
+# Criterios de población de estudio y filtros F1-F6 (DEC §2, §2.1, §2.2)
+poblacion:
+  resfin_valido: 1
+  codigo_persona_natural: 1
+  p204_tipo_validos: [1, 2, 3]
+  umbral_superficie_ha: 50.0
+  variable_corte: "C09"
+
+# Llave única de Unidad Agropecuaria (DEC §4; UA normalizada sin ceros a la izquierda)
+llave_ua: ["ANIO", "CCDD", "CCPP", "CCDI", "UPM", "ID_UA", "UA"]
