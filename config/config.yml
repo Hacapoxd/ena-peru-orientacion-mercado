@@ -16,7 +16,7 @@ rutas:
     ena_2014_2024: "data/raw/ENA_2014_2024.csv"
     # Nota: archivo comprimido en GZIP pese a extensión .csv (DEC §1)
     ena_2025: "data/raw/ENA_2025_consolidado.csv"
-  duckdb: "data/processed/ENA_2015_2025.duckdb"
+  duckdb: "data/processed/ena_v2.duckdb"
   processed: "data/processed"
   results: "results"
   config: "config"
