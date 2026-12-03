@@ -1,7 +1,7 @@
 # CONTEXTO DEL PROYECTO — Paper ENA Perú 2015–2025
 
-> **Para qué sirve este archivo:** resume todo lo trabajado y decidido en los chats de planificación (28 nov – 1 dic 2026), para que cualquier chat nuevo dentro de este proyecto continúe sin repetir trabajo.
-> **Última actualización:** 2026-12-01.
+> **Para qué sirve este archivo:** resume todo lo trabajado y decidido en los chats de planificación (28 nov – 2 dic 2026), para que cualquier chat nuevo dentro de este proyecto continúe sin repetir trabajo.
+> **Última actualización:** 2026-12-02.
 > **Documento complementario obligatorio:** `docs/DECISIONES_VARIABLES_ENA.md` (v1.1). Es la especificación oficial de población y variables, y prevalece sobre este resumen si hay diferencias.
 > **Copias:** la versión oficial está en `docs/` del proyecto local. La copia en Claude debe mantenerse igual.
 
@@ -27,6 +27,9 @@
 5. Funciones cortas (**~80–100 líneas máximo**) y ningún archivo de más de ~300 líneas.
 6. **Gráficos:** cada gráfico en **su propia imagen**, nunca paneles agrupados, y **una misma paleta** para todos (Okabe-Ito o viridis; el color exacto está pendiente).
 7. **Forma de trabajo:** paso a paso, cada decisión aprobada por el usuario antes de avanzar. Respuestas **breves, claras y honestas**, en español sencillo.
+8. **Lo que no se usará y no sirve se borra sin respaldo previo** (decisión del usuario, 1 dic 2026).
+9. **Respaldo:** los datos crudos (`data/raw/`) están respaldados en Drive. No se vuelve a mencionar el tema del respaldo.
+10. **Claude revisa cada prompt contra el estado real de Git y de los archivos ANTES de entregarlo** (en el Paso 4.1 entregó un prompt con un control mal planteado y una verificación de un campo que nunca pidió crear).
 
 ---
 
@@ -45,20 +48,21 @@
 - Commits con `git commit -F` (archivo temporal), porque en Windows `system2` rompe los mensajes con espacios.
 - Aprobar cada ejecución por separado ("Yes, allow this time"), nunca permisos permanentes.
 - **No creer a ciegas a Antigravity:** sus auditorías iniciales pasaron por alto errores, como el significado de `P219_EQUIV_KG` y el uso de `ANIO` como predictora. Además, dos veces omitió el hash del último commit en el informe: verificarlo siempre con `git log --oneline`.
+- Los prompts se entregan en bloque de código (para copiar).
 
 **Entorno (verificado en el Paso 3, 30 nov 2026):** Windows, R 4.6.1, git 2.49.0, Quarto 1.11.9, VS Code con la extensión de R, `renv` 1.3.1, `targets`, DuckDB 2.0.0. Equipo con 16 GB de RAM y 12 núcleos.
 - **La única librería del proyecto es `renv/library/`.** No existe ninguna carpeta `Rlibs`.
 - `.Renviron` quedó limpio (solo un comentario). `tempdir()` y el caché de `renv` están fuera del proyecto (en `AppData`).
 - `renv/settings.json` usa `snapshot.type = "all"`. `renv.lock` tiene 175 paquetes, todos de CRAN.
-- El mensaje "out-of-sync" al abrir R es esperado: el código nuevo aún no usa los paquetes instalados. Desaparecerá durante la reconstrucción.
+- El mensaje "out-of-sync" al abrir R es esperado: el código nuevo aún no usa todos los paquetes instalados. Desaparecerá durante la reconstrucción.
 
 ---
 
-## 4. Estado del código (después del Paso 3)
+## 4. Estado del código (después del Paso 4.1)
 
 - **Datos crudos (intactos):** `data/raw/ENA_2014_2024.csv` (12.6 GB; 3,843,598 filas; 1,679 columnas) y `data/raw/ENA_2025_consolidado.csv` (en realidad GZIP; 2,445,214 filas; 1,333 columnas). Total: 6,288,812 filas, con varios módulos (capítulos) apilados por fila. **El año 2020 no existe.**
 - **Pipeline viejo:** movido a `legacy/R_v1/` (12 scripts, `00`–`09` más `02b`, `06a`, `06b`) y `legacy/_targets_v1.R`. Sirve solo como referencia y se borrará al final. **Ya no puede ejecutarse** (le falta `arrow`, a propósito).
-- **`R/` está vacío** (solo `.gitkeep`), listo para el código nuevo.
+- **Código nuevo (Paso 4.1, commit `c5e8593`):** `config/config.yml`, `config/variables.yml` (28 predictoras con `decision` y `descripcion`, objetivo, excluidas y diseño muestral), `R/utils_io.R`, `R/utils_validacion.R` y sus 2 archivos de tests (81 pruebas pasan, lintr sin avisos). **No hay todavía ningún script `10_*` en adelante.**
 - **`data/processed/ENA_2015_2025.duckdb`** (6,091,850 filas, versión vieja) se conserva hasta que la nueva ingesta funcione. El parquet viejo, los modelos y los resultados v1 fueron borrados.
 
 ---
@@ -75,9 +79,9 @@ Documentos en `auditorias/`: `INFORME_AUDITORIA_INTEGRAL.md`, `INFORME_SEGUNDA_A
 3. **Pendiente — Bootstrap:** remuestrear por **UPM**, no por `LLAVE_UA` (la subestimación de ~15% no está verificada de forma independiente).
 4. **Pendiente — Tuning:** no hay tuning en LightGBM/XGBoost, y hay sesgo optimista en el Rolling CV (umbral y early stopping ajustados en el mismo fold).
 5. **Pendiente — EDA:** solo con Train, ponderado y con conglomerados.
-6. **Pendiente — Código duplicado:** se evita con `R/utils_*.R` en la reconstrucción.
+6. **En curso — Código duplicado:** se evita con `R/utils_*.R` (ya creados `utils_io` y `utils_validacion` en el Paso 4.1).
 7. **Decidido:** la simulación "contrafactual" de `R/07` se elimina (ver Sección 8).
-8. **Pendiente — Tests:** se escriben en la reconstrucción.
+8. **En curso — Tests:** se escriben en la reconstrucción (81 pruebas de utils ya pasan).
 
 ---
 
@@ -130,7 +134,7 @@ Se hicieron 4 diagnósticos con Antigravity, todos en solo lectura y guardados e
 | Simulación de políticas (`R/07`) | **Se elimina.** El paper es 100% predictivo |
 | Paper IEEE | Se escribe en **Quarto con plantilla IEEE** (un solo `.qmd` → PDF), con cifras leídas de los resultados. No hay plantilla instalada todavía (`quarto add quarto-journals/ieee` cuando toque) |
 | Informe de reproducibilidad | **Obligatorio y breve** (2–3 páginas), generado automáticamente por el pipeline |
-| Git | Repositorio **local**. El usuario lo subirá a GitHub **recién al terminar el proyecto**. Mientras tanto, se recomienda un respaldo (USB o nube) |
+| Git | Repositorio **local**. El usuario lo subirá a GitHub **recién al terminar el proyecto**. Datos crudos respaldados en Drive |
 | Paquetes | `testthat`, `survey`, `patchwork`, `shapviz`, `recipes`, `yardstick`, `checkmate`, `pointblank`, `logger`, `lintr`, `tarchetypes`, `quarto`, `httpgd` (todos instalados). **`arrow` no se usa:** el parquet se lee y escribe con DuckDB |
 | Gráficos | Uno por imagen y una sola paleta, definida una vez en `R/utils_viz.R` |
 | Fecha límite | Ninguna fija; priorizar hacerlo bien |
@@ -140,10 +144,10 @@ Se hicieron 4 diagnósticos con Antigravity, todos en solo lectura y guardados e
 ```
 ENA_paper/
 ├── _targets.R            # (por crear) solo arma el DAG
-├── config/               # config.yml, variables.yml, ipc_peru_2015_2025.csv
+├── config/               # config.yml ✅, variables.yml ✅, ipc_peru_2015_2025.csv (por crear)
 ├── sql/                  # SQL de armonización (01_llave_ua … 05_titular_y_ua)
 ├── R/
-│   ├── utils_io.R  utils_validacion.R  utils_metricas.R  utils_prepro.R  utils_viz.R
+│   ├── utils_io.R ✅  utils_validacion.R ✅  utils_metricas.R  utils_prepro.R  utils_viz.R
 │   ├── 10_ingesta.R  11_armonizar.R  12_poblacion.R
 │   ├── 20_particion.R
 │   ├── 30_eda.R
@@ -182,7 +186,7 @@ csv_crudos (file) → duckdb_ena → tablas_armonizadas → dataset_modelo (parq
 ### 8.3 Trazabilidad
 
 1. Comentarios en el código con la referencia (`# DEC §2.1-F4`, `# CORR-03`).
-2. `config/variables.yml`: cada variable tiene el campo `decision:`.
+2. `config/variables.yml`: cada variable tiene los campos `decision:` y `descripcion:`.
 3. Un test por corrección, y un test que verifica que ninguna corrección quede sin test.
 4. `docs/trazabilidad.csv`: corrección → función → .sql → test → target.
 5. Commits con formato `fix(CORR-06): …`.
@@ -201,6 +205,7 @@ csv_crudos (file) → duckdb_ena → tablas_armonizadas → dataset_modelo (parq
 | 3b-2 | Borrados 169 archivos v1 (1.4 GB) | `INFORME_PASO3B2.md` | `923e4dc`, `ecc2a24` |
 | 3b-3 | `.Renviron` limpio, `.tmp/` borrado, 12 paquetes instalados (CRAN), `renv.lock` 63 → 175 | `INFORME_PASO3B3.md` | `48b11d2` |
 | 3c | Estructura v2, código viejo a `legacy/`, `.gitattributes`, `.lintr`, `snapshot.type = "all"` | `INFORME_PASO3C.md` | `6be8249` |
+| cierre | Actualización de este contexto (Paso 3 cerrado) | — | `cc8f2e9` |
 
 **Nota:** los datos procesados, modelos y `_targets/` v1 borrados no estaban en Git (se pueden regenerar desde `data/raw/`). El código y los documentos v1 se pueden recuperar desde el commit `07a2e6e`.
 
@@ -210,9 +215,9 @@ csv_crudos (file) → duckdb_ena → tablas_armonizadas → dataset_modelo (parq
 
 ## 10. Pendiente (en orden)
 
-1. **Paso 4 — Reconstrucción (orden propuesto, pendiente de aprobación):**
-   1. Base: `config/config.yml`, `config/variables.yml`, `R/utils_io.R`, `R/utils_validacion.R`.
-   2. `10_ingesta`: CSV → DuckDB con las columnas nuevas (`P146`, `P145`, `P144`, `P117`, `P115_COD`, `MODULO_ORIGEN`, `P1206`).
+1. **Paso 4 — Reconstrucción:**
+   1. ✅ **4.1 Base** (2 dic 2026, commit `c5e8593`): `config/config.yml`, `config/variables.yml`, `R/utils_io.R`, `R/utils_validacion.R` y tests (81 pasan, lintr 0 avisos). Informes: `INFORME_PASO4_1.md`, `INFORME_PASO4_1_VERIFICACION.md`, `INFORME_PASO4_1_CIERRE.md` (sin seguimiento en Git).
+   2. **4.2 `10_ingesta`** (SIGUIENTE): CSV → DuckDB con las columnas nuevas (`P146`, `P145`, `P144`, `P117`, `P115_COD`, `MODULO_ORIGEN`, `P1206`). Antes, diagnóstico corto de solo lectura de los nombres de columnas en los CSV (2014–2024 vs 2025).
    3. `11_armonizar` + `sql/`: las 15 correcciones, cada una con su test.
    4. `12_poblacion`: filtros F1–F6 → dataset del modelo, validado.
    5. Regla de rendimiento definida con los datos → `DECISIONES_VARIABLES_ENA.md` v1.2.

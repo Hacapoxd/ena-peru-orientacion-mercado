@@ -3,10 +3,10 @@
 | Campo | Detalle |
 |---|---|
 | **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
-| **Versión** | 1.1 — 2026-11-29 |
+| **Versión** | 1.1.1 — 2026-12-02 |
 | **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
 | **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
-| **Evidencia de respaldo** | `diagnosticos/INFORME_REVISION_VARIABLES.md`, `diagnosticos/INFORME_VERIFICACION_PIPELINE.md`, `diagnosticos/INFORME_CUESTIONARIOS_FICHAS.md`, `diagnosticos/INFORME_FILTRO_50HA_Y_P146.md` y sus salidas en `diagnosticos/salidas/` |
+| **Evidencia de respaldo** | `diagnosticos/INFORME_REVISION_VARIABLES.md`, `diagnosticos/INFORME_VERIFICACION_PIPELINE.md`, `diagnosticos/INFORME_CUESTIONARIOS_FICHAS.md`, `diagnosticos/INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md` y sus salidas en `diagnosticos/salidas/` |
 
 > **Regla de uso:** Ningún script del pipeline puede construir, filtrar o excluir una variable de forma distinta a lo escrito aquí. Si algo debe cambiar, primero se actualiza este documento (nueva versión) y luego el código.
 
@@ -47,11 +47,12 @@
 
 | Años | Construcción |
 |---|---|
-| 2015–2022 | `SUM(P1206) × EQUIV de P1202` por UA (superficie con cultivos, Cap. 1200) |
+| 2015–2022 | `SUM(P1206_SUP_1 + COALESCE(P1206_SUP_2, 0)/1000) × (P1202_EQUIV_1 + COALESCE(P1202_EQUIV_2, 0)/10000)` por UA (superficie con cultivos, Cap. 1200A). `P1202_UM` solo se ingesta para auditoría. |
 | 2023–2025 | `SUM(P117_SUP_ha)` por UA con `P115_COD < 9000` (solo cultivos instalados). En 2025 excluir `MODULO_ORIGEN = 'USOSTIERRA'` para no duplicar. |
 
+- **Aclaración (v1.1.1, verificada en `INFORME_DIAGNOSTICO_C09.md`):** en 2015–2022 la superficie está en `P1206_SUP_1` y `P1206_SUP_2`, **no** en `P1206`. Desde 2023 `P1206` es otra pregunta (maquinaria, valores 1/2) y las columnas `P1202_*` pertenecen a otro bloque (`CAP1200A_IS`): **no usar `P1206` ni `P1202_*` para `C09` en 2023–2025.**
 - **No usar `P104_SUP_ha` para el corte:** incluye bosques y pastos naturales y eliminaría ~4,400 UA de pequeños agricultores en 2015–2022.
-- Validación: con `C09`, solo el 0.31% de las UA de 2015–2022 superan 50 ha (frente al 2.46% con `P104`).
+- Validación: con `C09`, solo el 0.31% de las UA de 2015–2022 superan 50 ha (frente al 2.46% con `P104`). Conteos de referencia de UA > 50 ha: 58, 72, 66, 90, 71, 91 y 102 (2015–2019, 2021, 2022) y 336, 462 y 462 (2023–2025).
 - Impacto esperado: se pierde ~0.3–0.5% de filas por año en 2015–2022 y ~1.3–1.7% en 2023–2025. El % que vende cambia menos de 0.3 pp.
 - `C09` se usa **solo para filtrar**. No es predictora.
 
@@ -125,7 +126,7 @@
 | `ESTRATO` | Diseño muestral; 4 codificaciones incompatibles entre años | Ninguno en el modelo |
 | `ANIO` | El año de test (2025) nunca se ve en entrenamiento | Partición temporal y estabilidad |
 | `CODIGO` | Constante (`= 1`) tras el filtro F3 | Ninguno |
-| `P1206` (maquinaria) | Solo existe en 2022 (como `P1227`) y 2023–2025 | Posible subanálisis 2022–2025 |
+| `P1206` (maquinaria) | Solo tiene datos en 2023–2025 (valores 1/2; en 2022 la misma pregunta es `P1227`). No confundir con `P1206_SUP_1/2` de 2015–2022, que es superficie (`C09`) | Posible subanálisis 2022–2025 |
 | `P219_EQUIV_KG` | No es producción (factor de conversión) | Solo para calcular `PRODUCCION_KG` |
 | `P220_*` | Definen la variable objetivo (fuga directa) | Solo para construir `ORIENTACION_MERCADO` |
 | `C09` (superficie cultivada) | Se usa como filtro de población | Solo filtro F6 |
@@ -170,7 +171,7 @@
 | 4 | Usar `P1202` solo en 2018 (no mezclar con `P104` en 2015) | `R/01`, `R/02` | 2015: 4,634 filas (`P104`) y 113 filas (`P217`) distorsionadas |
 | 5 | Quitar `P1215A_1` del `COALESCE` de tenencia | `R/01` | 1,647 filas alteradas |
 | 6 | Eliminar topes de `P219` (`EQUIV > 1000`, `CANT_1`, `CANT_2`) | `R/02` | 8,551 + 10 + 8 registros válidos anulados |
-| 7 | Ingestar y aplicar el corte `C09 ≤ 50 ha` (`P1206`, `P117`, `P115_COD`) | `R/01`, `R/02` | Nueva decisión |
+| 7 | Ingestar y aplicar el corte `C09 ≤ 50 ha` (`P1206_SUP_1`, `P1206_SUP_2`, `P1202_UM`, `P1202_EQUIV_1`, `P1202_EQUIV_2` en 2015–2022; `P115_COD`, `P117_SUP_ha`, `MODULO_ORIGEN` en 2023–2025) | `R/01`, `R/02` | Nueva decisión; columnas verificadas en `INFORME_DIAGNOSTICO_C09.md` (v1.1.1) |
 | 8 | Ingestar `P146`, `P145` (y `P144`) y sumarlas en 2023–2025 | `R/01`, `R/02` | No existen hoy en DuckDB |
 | 9 | Ingestar `MODULO_ORIGEN` y hacer explícito el filtro `CAP200AB` | `R/01`, `R/02` | Hoy depende de `P219_EQUIV_KG` |
 | 10 | Normalizar `UA` (sin ceros a la izquierda) en todas las llaves | `R/01` | Riesgo latente en 2021 |
@@ -213,3 +214,4 @@
 |---|---|---|
 | 1.0 | 2026-11-28 | Primera versión aprobada: población, filtros, objetivo, 28 variables, exclusiones, diseño muestral, partición, 15 correcciones, limitaciones y pendientes. |
 | 1.1 | 2026-11-29 | Aprobados P1 (deflactor IPC Nacional INEI) y P2 (validación de rendimiento por cultivo). |
+| 1.1.1 | 2026-12-02 | Corrección de redacción (sin cambio de decisiones): `C09` en 2015–2022 usa `P1206_SUP_1/2` y `P1202_EQUIV_1/2` (no `P1206`); `P1206` desde 2023 es maquinaria; `P1202_*` desde 2023 es otro bloque. Actualizados §2.2, §5 y corrección #7. Verificado en `INFORME_DIAGNOSTICO_C09.md`. |
