@@ -1,9 +1,24 @@
 # CONTEXTO DEL PROYECTO — Paper ENA Perú 2015–2025
 
-> **Para qué sirve este archivo:** resume todo lo trabajado y decidido en los chats de planificación (28 nov – 2 dic 2026), para que cualquier chat nuevo dentro de este proyecto continúe sin repetir trabajo.
-> **Última actualización:** 2026-12-02.
-> **Documento complementario obligatorio:** `docs/DECISIONES_VARIABLES_ENA.md` (v1.1). Es la especificación oficial de población y variables, y prevalece sobre este resumen si hay diferencias.
-> **Copias:** la versión oficial está en `docs/` del proyecto local. La copia en Claude debe mantenerse igual.
+> **Para qué sirve este archivo:** resume todo lo trabajado y decidido en los chats de planificación (28 nov – 4 dic 2026), para que cualquier chat nuevo dentro de este proyecto continúe sin repetir trabajo.
+> **Última actualización:** 2026-12-04. **Para retomar, leer primero la Sección 0.**
+> **Documento complementario obligatorio:** `docs/DECISIONES_VARIABLES_ENA.md` (**v1.1.1**). Es la especificación oficial de población y variables, y prevalece sobre este resumen si hay diferencias.
+> **Copias:** la versión oficial está en `docs/` del proyecto local. La copia en Claude debe mantenerse igual. El usuario reemplazó ambos archivos en `docs/` el 2–3 dic 2026. **Esta actualización del 4 dic está solo en la copia de Claude: falta copiarla a `docs/` local.**
+
+---
+
+## 0. DÓNDE NOS QUEDAMOS (4 dic 2026)
+
+| Paso | Estado |
+|---|---|
+| 1 Variables · 2 Arquitectura · 3 Entorno y Git | ✅ Completados |
+| 4.1 Base (config y utils) | ✅ Commit `c5e8593` |
+| 4.2-A y 4.2-B diagnósticos | ✅ Revisados |
+| 4.2 `10_ingesta` | 🟡 Hecho (commits `019d5ce`, `85ad837`); revisado, **falta cerrar la verificación** |
+| 4.2-C verificación de la ingesta | 🟡 Prompt entregado; el usuario indica que ya tiene el reporte. **Claude todavía NO lo ha visto ni revisado** |
+| 4.3 en adelante | ⬜ No iniciado |
+
+**Siguiente acción:** el usuario adjunta `INFORME_PASO4_2C.md` → Claude lo revisa con los criterios de la Sección 10.2 → si pasa, marcar 4.2 ✅ y preparar el 4.3 (requiere aprobación sí/no).
 
 ---
 
@@ -30,6 +45,7 @@
 8. **Lo que no se usará y no sirve se borra sin respaldo previo** (decisión del usuario, 1 dic 2026).
 9. **Respaldo:** los datos crudos (`data/raw/`) están respaldados en Drive. No se vuelve a mencionar el tema del respaldo.
 10. **Claude revisa cada prompt contra el estado real de Git y de los archivos ANTES de entregarlo** (en el Paso 4.1 entregó un prompt con un control mal planteado y una verificación de un campo que nunca pidió crear).
+11. **Claude lee este contexto completo antes de decir en qué quedó el trabajo** (el 3 dic dio como pendientes dos cosas ya hechas).
 
 ---
 
@@ -58,12 +74,16 @@
 
 ---
 
-## 4. Estado del código (después del Paso 4.1)
+## 4. Estado del código (después del Paso 4.2)
 
 - **Datos crudos (intactos):** `data/raw/ENA_2014_2024.csv` (12.6 GB; 3,843,598 filas; 1,679 columnas) y `data/raw/ENA_2025_consolidado.csv` (en realidad GZIP; 2,445,214 filas; 1,333 columnas). Total: 6,288,812 filas, con varios módulos (capítulos) apilados por fila. **El año 2020 no existe.**
 - **Pipeline viejo:** movido a `legacy/R_v1/` (12 scripts, `00`–`09` más `02b`, `06a`, `06b`) y `legacy/_targets_v1.R`. Sirve solo como referencia y se borrará al final. **Ya no puede ejecutarse** (le falta `arrow`, a propósito).
-- **Código nuevo (Paso 4.1, commit `c5e8593`):** `config/config.yml`, `config/variables.yml` (28 predictoras con `decision` y `descripcion`, objetivo, excluidas y diseño muestral), `R/utils_io.R`, `R/utils_validacion.R` y sus 2 archivos de tests (81 pruebas pasan, lintr sin avisos). **No hay todavía ningún script `10_*` en adelante.**
-- **`data/processed/ENA_2015_2025.duckdb`** (6,091,850 filas, versión vieja) se conserva hasta que la nueva ingesta funcione. El parquet viejo, los modelos y los resultados v1 fueron borrados.
+- **Paso 4.1 (commit `c5e8593`):** `config/config.yml`, `config/variables.yml` (28 predictoras con `decision` y `descripcion`, objetivo, excluidas y diseño muestral), `R/utils_io.R`, `R/utils_validacion.R` y sus 2 archivos de tests.
+- **Paso 4.2 (commit `019d5ce`):** `config/columnas_ingesta.yml` (79 columnas), `R/10_ingesta.R` (225 líneas; función máx. 72; `ejecutar_ingesta()`), `tests/testthat/test-10_ingesta.R`, y `config/config.yml` con `rutas.duckdb` → `data/processed/ena_v2.duckdb`.
+- **Base nueva:** `data/processed/ena_v2.duckdb`, tabla `ena_raw` (6,091,850 filas, 79 columnas, 269 MB; fuera de Git).
+- **Base vieja:** `data/processed/ENA_2015_2025.duckdb` se conserva (sin cambios).
+- **Calidad (según informe 4.2):** 112 tests pasan, 0 fallos; lintr 0 avisos.
+- **Sin seguimiento en Git (según informe 4.2):** `INFORME_DIAGNOSTICO_C09.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_PASO4_1*.md` y `results/10_ingesta/`.
 
 ---
 
@@ -79,9 +99,9 @@ Documentos en `auditorias/`: `INFORME_AUDITORIA_INTEGRAL.md`, `INFORME_SEGUNDA_A
 3. **Pendiente — Bootstrap:** remuestrear por **UPM**, no por `LLAVE_UA` (la subestimación de ~15% no está verificada de forma independiente).
 4. **Pendiente — Tuning:** no hay tuning en LightGBM/XGBoost, y hay sesgo optimista en el Rolling CV (umbral y early stopping ajustados en el mismo fold).
 5. **Pendiente — EDA:** solo con Train, ponderado y con conglomerados.
-6. **En curso — Código duplicado:** se evita con `R/utils_*.R` (ya creados `utils_io` y `utils_validacion` en el Paso 4.1).
+6. **En curso — Código duplicado:** se evita con `R/utils_*.R` (ya creados `utils_io` y `utils_validacion`).
 7. **Decidido:** la simulación "contrafactual" de `R/07` se elimina (ver Sección 8).
-8. **En curso — Tests:** se escriben en la reconstrucción (81 pruebas de utils ya pasan).
+8. **En curso — Tests:** se escriben en la reconstrucción (112 pasan).
 
 ---
 
@@ -101,14 +121,16 @@ Se hicieron 4 diagnósticos con Antigravity, todos en solo lectura y guardados e
 - Se supuso que `P146` era la superficie total de 12 meses: **es solo la de parcelas adicionales**.
 - Se sospechó que `renv/library` dependía de enlaces a `.tmp/`: **eran carpetas reales** (Paso 3a).
 - Se dio por hecho que existía `Rlibs`: **no existía**.
+- Se escribió que `C09` de 2015–2022 usaba la columna `P1206`: **usa `P1206_SUP_1/2`** (y desde 2023 `P1206` es maquinaria). Corregido en DECISIONES v1.1.1.
 
-### 6.1 Decisiones aprobadas (detalle completo en `docs/DECISIONES_VARIABLES_ENA.md` v1.1)
+### 6.1 Decisiones aprobadas (detalle completo en `docs/DECISIONES_VARIABLES_ENA.md` v1.1.1)
 
 - **Población:** persona natural (`CODIGO = 1`) con **≤ 50 ha de superficie agrícola cultivada**, `RESFIN = 1`, años 2015–2019 y 2021–2025, solo cultivos de `CAP200AB`.
+- **Corte `C09`:** 2015–2022 = `SUM(P1206_SUP_1 + P1206_SUP_2/1000) × (P1202_EQUIV_1 + P1202_EQUIV_2/10000)` por UA; 2023–2025 = `SUM(P117_SUP_ha)` con `P115_COD < 9000`, excluyendo `MODULO_ORIGEN = 'USOSTIERRA'` en 2025.
 - **Objetivo:** `ORIENTACION_MERCADO = 1` si `P220_1_CANT_1 > 0`, `P220_1_CANT_2 > 0` o `P220_1_VAL > 0`.
 - **Modelo Ex-Ante (24):** `P104_SUP_ha`, `NUM_PARCELAS`, `P111_1` (a nivel UA), `P204_TIPO`, `P208`, `P212`, `P213`, `P214`, `P236`, `P238`, `P240`, `P301A_3`, `P701`, `P704`, `P801`, `P901`, `P905`, `P1103`, `P1104_A`, `P1105`, `P1106`, `P101`, `REGION`, `CCDD`.
 - **Modelo Completo (+4):** `P217_SUP_ha`, `PRODUCCION_KG`, `P1001A_TOTAL`, `P707_1`.
-- **Fuera de X:** `ESTRATO`, `ANIO`, `CODIGO`, `P1206`, `P219_EQUIV_KG`.
+- **Fuera de X:** `ESTRATO`, `ANIO`, `CODIGO`, `P1206` (maquinaria), `P219_EQUIV_KG`.
 - **2023–2025:** usar `P104 + P146` y `P102 + P145`.
 - **Partición:** Train 2015–2023 / Valid 2024 / Test 2025, más un **análisis de sensibilidad** entrenando solo con 2023.
 - **Deflactor:** IPC Nacional INEI.
@@ -144,11 +166,11 @@ Se hicieron 4 diagnósticos con Antigravity, todos en solo lectura y guardados e
 ```
 ENA_paper/
 ├── _targets.R            # (por crear) solo arma el DAG
-├── config/               # config.yml ✅, variables.yml ✅, ipc_peru_2015_2025.csv (por crear)
+├── config/               # config.yml ✅, variables.yml ✅, columnas_ingesta.yml ✅, ipc_peru_2015_2025.csv (por crear)
 ├── sql/                  # SQL de armonización (01_llave_ua … 05_titular_y_ua)
 ├── R/
 │   ├── utils_io.R ✅  utils_validacion.R ✅  utils_metricas.R  utils_prepro.R  utils_viz.R
-│   ├── 10_ingesta.R  11_armonizar.R  12_poblacion.R
+│   ├── 10_ingesta.R ✅  11_armonizar.R  12_poblacion.R
 │   ├── 20_particion.R
 │   ├── 30_eda.R
 │   ├── 40_modelos.R  41_tuning.R  42_evaluacion.R  43_sensibilidad.R
@@ -216,15 +238,46 @@ csv_crudos (file) → duckdb_ena → tablas_armonizadas → dataset_modelo (parq
 ## 10. Pendiente (en orden)
 
 1. **Paso 4 — Reconstrucción:**
-   1. ✅ **4.1 Base** (2 dic 2026, commit `c5e8593`): `config/config.yml`, `config/variables.yml`, `R/utils_io.R`, `R/utils_validacion.R` y tests (81 pasan, lintr 0 avisos). Informes: `INFORME_PASO4_1.md`, `INFORME_PASO4_1_VERIFICACION.md`, `INFORME_PASO4_1_CIERRE.md` (sin seguimiento en Git).
-   2. **4.2 `10_ingesta`** (SIGUIENTE): CSV → DuckDB con las columnas nuevas (`P146`, `P145`, `P144`, `P117`, `P115_COD`, `MODULO_ORIGEN`, `P1206`). Antes, diagnóstico corto de solo lectura de los nombres de columnas en los CSV (2014–2024 vs 2025).
-   3. `11_armonizar` + `sql/`: las 15 correcciones, cada una con su test.
-   4. `12_poblacion`: filtros F1–F6 → dataset del modelo, validado.
-   5. Regla de rendimiento definida con los datos → `DECISIONES_VARIABLES_ENA.md` v1.2.
-   6. IPC: crear `config/ipc_peru_2015_2025.csv` desde la fuente oficial del INEI.
+   1. ✅ **4.1 Base** (commit `c5e8593`). Informes: `INFORME_PASO4_1.md`, `INFORME_PASO4_1_VERIFICACION.md`, `INFORME_PASO4_1_CIERRE.md`.
+   2. 🟡 **4.2 `10_ingesta`:** hecho; falta cerrar la verificación 4.2-C (Secciones 10.1 y 10.2).
+   3. ⬜ **4.3** `11_armonizar` + `sql/`: las 15 correcciones, cada una con su test.
+   4. ⬜ **4.4** `12_poblacion`: filtros F1–F6 → dataset del modelo, validado.
+   5. ⬜ Regla de rendimiento definida con los datos → `DECISIONES_VARIABLES_ENA.md` v1.2.
+   6. ⬜ IPC: crear `config/ipc_peru_2015_2025.csv` desde la fuente oficial del INEI.
 2. **Modelado:** XGBoost con factores, tuning acotado, Rolling CV sin sesgo, normalización de pesos por año (pendiente de decidir), bootstrap por UPM, sensibilidad 2023→2025 y diagnóstico de subgrupos (Loreto y Ucayali fallaban en la versión anterior).
 3. **EDA:** solo con Train, ponderado y con `survey`.
 4. **SHAP y figuras:** una imagen por gráfico, paleta única y sin cifras escritas a mano.
 5. **Paper en Quarto IEEE** e **informe breve de reproducibilidad**.
 6. **Al final:** borrar `legacy/` y el `.duckdb` viejo, actualizar `README.md` y subir a GitHub.
 7. **Opcional:** cuestionario definitivo 2018 y elegir el color exacto de la paleta.
+
+### 10.1 Paso 4.2: lo hecho
+
+- ✅ **4.2-A** `INFORME_DIAGNOSTICO_INGESTA.md`: de las 80 columnas pedidas, 67 existen en ambos CSV, 12 solo en 2014–2024 y 1 solo en 2025 (`MODULO_ORIGEN`). Con DuckDB hay que fijar `delim=','`, `quote='"'`, `escape='"'` y `all_varchar=true`; el CSV de 2025 es GZIP.
+- ✅ **4.2-B (diagnóstico)** `INFORME_DIAGNOSTICO_C09.md`: `C09` en 2015–2022 usa `P1206_SUP_1/2` y `P1202_EQUIV_1/2`; `P1206` desde 2023 es maquinaria; `P1202_*` desde 2023 es otro bloque. Originó DECISIONES v1.1.1.
+- 🟡 **Ingesta** `INFORME_PASO4_2.md` (revisado por Claude el 3 dic; cifras según el informe):
+  - Filas por año, todas con diferencia 0: 2015 251,795; 2016 281,677; 2017 284,751; 2018 368,718; 2019 366,615; 2021 374,116; 2022 291,667; 2023 582,748; 2024 844,549; 2025 2,445,214 (total **6,091,850**).
+  - 79 columnas (65 en ambos CSV, 13 ausentes en 2025, 1 ausente en 2014–2024). Excluidas: `P1215A_1`, `P105`, `P105_N`, `P104_UM`, `P1227` y `P1202_*` de 2025.
+  - `MODULO_ORIGEN`: 30 valores en 2025 (`CAP200AB` 158,747; `CAP200A` 118,589); sin datos en 2015–2024.
+  - `UA` normalizada sin ceros a la izquierda en 3,978,461 filas; 0 residuales.
+  - 112 tests pasan, lintr 0 avisos. Base vieja y CSV sin cambios según sus fechas.
+  - Commits: `019d5ce` (`feat(ingesta)`) y `85ad837` (`docs: DECISIONES v1.1.1 y diagnosticos`).
+
+**Observaciones de la revisión (motivo de no cerrar todavía):**
+1. Contra `v5b` solo se compararon **27 de 79 columnas** (270 celdas, 0 diferencias); las otras 52 no están contrastadas.
+2. 79 columnas frente a las 80 del diagnóstico: falta la lista exacta de diferencias y su motivo.
+3. Falta comprobar que normalizar `UA` no haya fusionado unidades agropecuarias distintas.
+
+### 10.2 Paso 4.2-C: verificación (solo lectura) — informe sin revisar
+
+**Prompt entregado el 3 dic:** control previo `git log --oneline -n 1` = `85ad837`; solo crea `diagnosticos/42_diag_verificar_ingesta.R`, salidas `diagnosticos/salidas/v6_*.csv` e `INFORME_PASO4_2C.md`; sin commits ni cambios en `R/`, `config/`, `tests/`, `docs/`, `data/`.
+
+| # | Qué debe verificar | Criterio para aprobar |
+|---|---|---|
+| 1 | No nulos de las 79 columnas × año, CSV vs `ena_raw` | 0 diferencias |
+| 2 | Columnas con `ausente_en`: si existen en ese CSV y cuántos datos quedaron fuera | Exclusiones justificadas |
+| 3 | 80 columnas de `v5_ingesta_matriz_columnas.csv` vs `columnas_ingesta.yml` | Cada diferencia con motivo |
+| 4 | Estructura de `v5b` y por qué solo 27 columnas | Explicación coherente |
+| 5 | Llaves `(ANIO, CCDD, CCPP, CCDI, CONGLOMERADO, NSEGM, NSELUA, ID_PROD, UA)` antes y después de normalizar `UA`; en fusiones, filas `CAP200AB` en 2+ variantes | Ninguna fusión indebida |
+
+**Si pasa:** marcar 4.2 ✅ aquí y pasar al 4.3. **Si falla:** corregir `10_ingesta` o su YAML (con aprobación) y repetir la verificación.

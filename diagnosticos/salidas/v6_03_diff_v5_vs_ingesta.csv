@@ -1,0 +1,6 @@
+"columna","en_v5_matriz","en_columnas_ingesta","estado"
+"P104_UM",TRUE,FALSE,"En v5 (excluida de ingesta)"
+"P105",TRUE,FALSE,"En v5 (excluida de ingesta)"
+"P105_N",TRUE,FALSE,"En v5 (excluida de ingesta)"
+"P1206_SUP_1",FALSE,TRUE,"Agregada en columnas_ingesta.yml"
+"P1206_SUP_2",FALSE,TRUE,"Agregada en columnas_ingesta.yml"
