@@ -1,0 +1,121 @@
+-- Paso 4.3-B: Superficies y variables de tenencia/parcelas a nivel UA
+-- Referencias: DEC §2.2 (C09), DEC §4.1-#1 (P104), #2 (NUM_PARCELAS), #3 (P111_1)
+-- Correcciones: CORR-04, CORR-05, CORR-07, CORR-08, R1, R8
+
+CREATE OR REPLACE TEMP VIEW v_superficies_ua AS
+WITH agg_ua AS (
+  SELECT
+    ANIO, CCDD, CCPP, CCDI, UPM, ID_UA, UA,
+    -- CORR-04 (2015): P104 puro sin mezclar P1202
+    MAX(
+      CASE
+        WHEN ANIO = 2015 AND P104_SUP_1 IS NOT NULL AND P104_EQUIV_1 IS NOT NULL THEN
+          (TRY_CAST(P104_SUP_1 AS DOUBLE) + COALESCE(TRY_CAST(P104_SUP_2 AS DOUBLE), 0.0) / 1000.0)
+          * (TRY_CAST(P104_EQUIV_1 AS DOUBLE)
+             + COALESCE(TRY_CAST(P104_EQUIV_2 AS DOUBLE), 0.0) / 10000.0)
+      END
+    ) AS p104_2015,
+    -- CORR-04 (2018): P1202 exclusivo de 2018
+    MAX(
+      CASE
+        WHEN ANIO = 2018 AND P1202_ENT IS NOT NULL AND P1202_EQUIV_1 IS NOT NULL THEN
+          (TRY_CAST(P1202_ENT AS DOUBLE) + COALESCE(TRY_CAST(P1202_DEC AS DOUBLE), 0.0) / 1000.0)
+          * (TRY_CAST(P1202_EQUIV_1 AS DOUBLE)
+             + COALESCE(TRY_CAST(P1202_EQUIV_2 AS DOUBLE), 0.0) / 10000.0)
+      END
+    ) AS p104_2018,
+    -- DEC §4.1-#1: P104_SUP_ha oficial (2016-2017, 2019, 2021-2025)
+    MAX(
+      CASE
+        WHEN ANIO NOT IN (2015, 2018) AND TRY_CAST(P104_SUP_ha AS DOUBLE) >= 0.0
+          THEN TRY_CAST(P104_SUP_ha AS DOUBLE)
+      END
+    ) AS p104_ofi,
+    -- CORR-08 (2023-2025): parcelas adicionales 12m (P146_SUP_ha)
+    MAX(
+      CASE
+        WHEN ANIO >= 2023 AND TRY_CAST(P146_SUP_ha AS DOUBLE) >= 0.0
+          THEN TRY_CAST(P146_SUP_ha AS DOUBLE)
+      END
+    ) AS p146_ha,
+    -- Equivalencias aisladas para P217 (2015 = P104, 2018 = P1202; CORR-04)
+    MAX(
+      CASE
+        WHEN ANIO = 2015 AND P104_EQUIV_1 IS NOT NULL THEN
+          TRY_CAST(P104_EQUIV_1 AS DOUBLE)
+          + COALESCE(TRY_CAST(P104_EQUIV_2 AS DOUBLE), 0.0) / 10000.0
+      END
+    ) AS EQUIV_P104_2015,
+    MAX(
+      CASE
+        WHEN ANIO <= 2022 AND P1202_EQUIV_1 IS NOT NULL THEN
+          TRY_CAST(P1202_EQUIV_1 AS DOUBLE)
+          + COALESCE(TRY_CAST(P1202_EQUIV_2 AS DOUBLE), 0.0) / 10000.0
+      END
+    ) AS EQUIV_P1202_1522,
+    -- DEC §4.1-#2 y CORR-08: NUM_PARCELAS (nunca usar P103 en 2023-2025)
+    MAX(
+      CASE
+        WHEN ANIO = 2018 THEN TRY_CAST(ROUND(TRY_CAST(P1201 AS DOUBLE)) AS INTEGER)
+        WHEN ANIO >= 2023 THEN TRY_CAST(ROUND(TRY_CAST(P102 AS DOUBLE)) AS INTEGER)
+        ELSE TRY_CAST(ROUND(TRY_CAST(P103 AS DOUBLE)) AS INTEGER)
+      END
+    ) AS num_parc_base,
+    MAX(
+      CASE
+        WHEN ANIO >= 2023 THEN TRY_CAST(ROUND(TRY_CAST(P145 AS DOUBLE)) AS INTEGER)
+      END
+    ) AS p145_num,
+    -- DEC §4.1-#3 y CORR-05: tenencia propia a nivel UA con MAX y SIN P1215A_1
+    MAX(
+      CASE
+        WHEN ANIO <= 2022 AND TRY_CAST(ROUND(TRY_CAST(P110_1 AS DOUBLE)) AS INTEGER) IN (0, 1)
+          THEN TRY_CAST(ROUND(TRY_CAST(P110_1 AS DOUBLE)) AS INTEGER)
+        WHEN ANIO >= 2023 AND TRY_CAST(ROUND(TRY_CAST(P111_1 AS DOUBLE)) AS INTEGER) IN (0, 1)
+          THEN TRY_CAST(ROUND(TRY_CAST(P111_1 AS DOUBLE)) AS INTEGER)
+      END
+    ) AS P111_1,
+    -- DEC §2.2 y CORR-07: C09 en 2015-2022 (sumar superficie por UA y luego multiplicar por equiv)
+    SUM(
+      CASE
+        WHEN ANIO <= 2022 AND P1206_SUP_1 IS NOT NULL THEN
+          TRY_CAST(P1206_SUP_1 AS DOUBLE) + COALESCE(TRY_CAST(P1206_SUP_2 AS DOUBLE), 0.0) / 1000.0
+      END
+    ) AS sum_p1206_orig,
+    -- DEC §2.2 y CORR-07: C09 en 2023-2025 (P115_COD < 9000 y excluir USOSTIERRA en 2025)
+    SUM(
+      CASE
+        WHEN ANIO >= 2023
+          AND TRY_CAST(ROUND(TRY_CAST(P115_COD AS DOUBLE)) AS INTEGER) < 9000
+          AND (ANIO < 2025 OR COALESCE(MODULO_ORIGEN, '') != 'USOSTIERRA')
+          THEN TRY_CAST(P117_SUP_ha AS DOUBLE)
+      END
+    ) AS c09_2325
+  FROM v_ena_f1_f3
+  GROUP BY ANIO, CCDD, CCPP, CCDI, UPM, ID_UA, UA
+)
+SELECT
+  u.ANIO, u.CCDD, u.CCPP, u.CCDI, u.UPM, u.ID_UA, u.UA,
+  CASE
+    WHEN u.ANIO = 2015 THEN a.p104_2015
+    WHEN u.ANIO = 2018 THEN a.p104_2018
+    WHEN u.ANIO >= 2023 THEN a.p104_ofi + COALESCE(a.p146_ha, 0.0)
+    ELSE a.p104_ofi
+  END AS P104_SUP_ha,
+  CASE
+    WHEN (a.num_parc_base + COALESCE(a.p145_num, 0)) BETWEEN 1 AND 500
+      THEN CAST(a.num_parc_base + COALESCE(a.p145_num, 0) AS INTEGER)
+    ELSE NULL
+  END AS NUM_PARCELAS,
+  a.P111_1,
+  -- DEC §2.2 (R1): si C09 es nulo, se conserva NULL en la tabla (F6 se aplica en 4.4)
+  CASE
+    WHEN u.ANIO <= 2022 THEN a.sum_p1206_orig * a.EQUIV_P1202_1522
+    ELSE a.c09_2325
+  END AS C09,
+  a.EQUIV_P104_2015,
+  CASE WHEN u.ANIO = 2018 THEN a.EQUIV_P1202_1522 END AS EQUIV_P1202_2018
+FROM v_uas_universo u
+LEFT JOIN agg_ua a
+  ON u.ANIO = a.ANIO AND u.CCDD = a.CCDD AND u.CCPP = a.CCPP AND u.CCDI = a.CCDI
+  AND u.UPM = a.UPM AND u.ID_UA = a.ID_UA AND u.UA = a.UA;

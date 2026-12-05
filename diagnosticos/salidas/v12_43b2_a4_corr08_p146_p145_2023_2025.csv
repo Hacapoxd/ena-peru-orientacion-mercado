@@ -1,0 +1,4 @@
+"ANIO","n_uas_universo","uas_p146_no_nulo","uas_p146_gt0","pct_uas_p146_gt0","uas_p145_no_nulo","uas_p145_gt0","pct_uas_p145_gt0","uas_ambos_no_nulos","sum_p104_antes_ha","sum_p104_despues_ha","delta_sum_p104_ha","delta_pct_p104_total","media_delta_p104_afectadas","med_delta_p104_afectadas","p99_delta_p104_afectadas","max_delta_p104_afectadas","sum_parc_antes","sum_parc_despues","delta_sum_parc","delta_pct_parc_total","media_delta_parc_afectadas","med_delta_parc_afectadas","max_delta_parc_afectadas","uas_parc_gt500"
+2023,26851,372,372,1.3854,372,372,1.3854,372,406578.25,407274.24,695.99,0.1712,1.871,0.5,21.74,40,102611,103065,454,0.4424,1.2204,1,5,0
+2024,34074,523,523,1.5349,523,523,1.5349,523,407351.88,408355.53,1003.66,0.2464,1.919,0.75,19.56,45,126670,127305,635,0.5013,1.2141,1,7,0
+2025,34574,444,444,1.2842,444,444,1.2842,444,381077.44,381922.67,845.23,0.2218,1.9037,0.5,15.855,80,122616,123138,522,0.4257,1.1757,1,6,0
