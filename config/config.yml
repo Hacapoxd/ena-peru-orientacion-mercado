@@ -1,9 +1,9 @@
 # Configuración global del proyecto ENA Perú 2015-2025
-# Fuente normativa: docs/DECISIONES_VARIABLES_ENA.md (v1.1) y docs/CONTEXTO_PROYECTO_ENA.md
+# Fuente normativa: docs/DECISIONES_VARIABLES_ENA.md (v1.1.2) y docs/CONTEXTO_PROYECTO_ENA.md
 
 proyecto:
   nombre: "ENA_Peru_2015_2025_Orientacion_Mercado"
-  version_decisiones: "1.1"
+  version_decisiones: "1.1.2"
   documento_decisiones: "docs/DECISIONES_VARIABLES_ENA.md"
 
 # Semilla global para reproducibilidad (particiones, bootstrap UPM, modelos)

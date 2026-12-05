@@ -1,11 +1,11 @@
 # Especificación oficial de variables — ENA Perú 2015-2025
-# Fuente única de verdad: docs/DECISIONES_VARIABLES_ENA.md (v1.1, 2026-11-29)
+# Fuente única de verdad: docs/DECISIONES_VARIABLES_ENA.md (v1.1.2, 2026-12-05)
 # Exactamente 28 predictoras: 24 Ex-Ante (DEC §4.1) + 4 Completo (DEC §4.2)
 
 metadatos:
   documento_fuente: "docs/DECISIONES_VARIABLES_ENA.md"
-  version_decisiones: "1.1"
-  fecha_decisiones: "2026-11-29"
+  version_decisiones: "1.1.2"
+  fecha_decisiones: "2026-12-05"
   n_predictoras_ex_ante: 24
   n_predictoras_completo_adicionales: 4
   n_predictoras_total: 28
