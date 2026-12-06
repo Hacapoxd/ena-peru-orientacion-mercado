@@ -1,5 +1,5 @@
 # Utilidades reutilizables de validación de datos con checkmate y pointblank
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.1) y docs/CONTEXTO_PROYECTO_ENA.md (§8)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.1) y docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 # --- Helpers internos compartidos (cero duplicación) -------------------------
 

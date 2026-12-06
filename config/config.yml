@@ -9,7 +9,7 @@ proyecto:
 # Semilla global para reproducibilidad (particiones, bootstrap UPM, modelos)
 semilla_global: 42
 
-# Rutas relativas a la raíz del proyecto (CONTEXTO §8.1, DEC §1)
+# Rutas relativas a la raíz del proyecto (CONTEXTO §7.1, DEC §1)
 rutas:
   raw: "data/raw"
   csv_crudos:
@@ -30,7 +30,7 @@ rutas:
   sql: "sql"
   models: "models"
 
-# Límites de DuckDB y política de acceso (CONTEXTO §3 y §8.1)
+# Límites de DuckDB y política de acceso (CONTEXTO §3 y §7.1)
 duckdb:
   memory_limit: "3GB"
   threads: 4

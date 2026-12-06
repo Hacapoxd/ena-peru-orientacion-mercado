@@ -1,5 +1,5 @@
 # Utilidades de entrada/salida, configuración, rutas y DuckDB/Parquet (sin arrow)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.1) y docs/CONTEXTO_PROYECTO_ENA.md (§8.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.1) y docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 # --- Helpers internos --------------------------------------------------------
 
@@ -42,7 +42,7 @@ interno_duckdb_memoria <- function(cfg = NULL) {
 
 # --- Funciones de ruta -------------------------------------------------------
 
-# Construye una ruta normalizada respecto a la raíz del proyecto (CONTEXTO §8.1)
+# Construye una ruta normalizada respecto a la raíz del proyecto (CONTEXTO §7.1)
 ruta_proyecto <- function(..., raiz = here::here()) {
   checkmate::assert_string(raiz, min.chars = 1L)
   partes <- list(...)
@@ -62,7 +62,7 @@ asegurar_directorio <- function(ruta) {
   as.character(fs::path_norm(ruta))
 }
 
-# Resuelve y crea rutas bajo results/<NN_etapa>/[subcarpeta]/[archivo] (CONTEXTO §8.1)
+# Resuelve y crea rutas bajo results/<NN_etapa>/[subcarpeta]/[archivo] (CONTEXTO §7.1)
 ruta_resultados <- function(etapa,
                             subcarpeta = NULL,
                             archivo = NULL,
@@ -89,7 +89,7 @@ ruta_resultados <- function(etapa,
 
 # --- Lectura de configuración YAML -------------------------------------------
 
-# Lee config/config.yml y valida llaves obligatorias (DEC §2, §7; CONTEXTO §8.1)
+# Lee config/config.yml y valida llaves obligatorias (DEC §2, §7; CONTEXTO §7.1)
 leer_config <- function(ruta = "config/config.yml", raiz = here::here()) {
   checkmate::assert_string(ruta, min.chars = 1L)
   ruta_abs <- ruta_proyecto(ruta, raiz = raiz)
@@ -148,7 +148,7 @@ obtener_nombres_predictoras <- function(vars_cfg, escenario = c("ex_ante", "comp
 
 # --- Conexión DuckDB (read_only por defecto; solo 10_ingesta escribe) --------
 
-# Abre conexión DuckDB aplicando límites de memoria/hilos (CONTEXTO §3 y §8.1)
+# Abre conexión DuckDB aplicando límites de memoria/hilos (CONTEXTO §3 y §7.1)
 abrir_duckdb <- function(ruta_db = NULL, read_only = TRUE, cfg = NULL,
                          origen = NULL, raiz = here::here()) {
   checkmate::assert_flag(read_only)
@@ -156,7 +156,7 @@ abrir_duckdb <- function(ruta_db = NULL, read_only = TRUE, cfg = NULL,
   checkmate::assert_string(origen, min.chars = 1L, null.ok = TRUE)
   if (is.null(cfg) && is.null(ruta_db)) cfg <- leer_config(raiz = raiz)
 
-  # Resolver ruta destino antes de validar escritor autorizado por archivo (CONTEXTO §8.1)
+  # Resolver ruta destino antes de validar escritor autorizado por archivo (CONTEXTO §7.1)
   ruta_final <- if (is.null(ruta_db)) {
     ruta_proyecto(cfg$rutas$duckdb, raiz = raiz)
   } else {
@@ -172,7 +172,7 @@ abrir_duckdb <- function(ruta_db = NULL, read_only = TRUE, cfg = NULL,
     "10_ingesta"
   }
 
-  # Política de un solo escritor por archivo DuckDB (CONTEXTO §8.1)
+  # Política de un solo escritor por archivo DuckDB (CONTEXTO §7.1)
   if (!read_only && !identical(origen, escritor_ok)) {
     stop(sprintf(
       "Escritura en '%s' rechazada: solo origen = '%s' puede abrir con read_only = FALSE.",
@@ -197,7 +197,7 @@ cerrar_duckdb <- function(con) {
   invisible(TRUE)
 }
 
-# --- Lectura y escritura Parquet vía DuckDB (sin arrow, CONTEXTO §8) ---------
+# --- Lectura y escritura Parquet vía DuckDB (sin arrow, CONTEXTO §7.1) -------
 
 leer_parquet_duckdb <- function(ruta, columnas = NULL, filtro_sql = NULL, cfg = NULL) {
   checkmate::assert_string(ruta, min.chars = 1L)

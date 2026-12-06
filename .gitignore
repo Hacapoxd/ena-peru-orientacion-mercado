@@ -8,6 +8,8 @@ data/processed/*
 models/*
 !models/.gitkeep
 
+results/
+
 # --- DuckDB ---
 *.duckdb
 *.duckdb.wal

@@ -1,6 +1,6 @@
 # Armonización 4.3-B/C/D: orquestador en base separada (ena_armonizado.duckdb)
 # Adjunta ena_v2.duckdb en READ_ONLY; único escritor de ena_armonizado.duckdb = "11_armonizar"
-# Referencias: DEC v1.1.2 (§2.1, §2.2, §3, §4.1, §4.2, §6, §8), CONTEXTO §8.1
+# Referencias: DEC v1.1.2 (§2.1, §2.2, §3, §4.1, §4.2, §6, §8), CONTEXTO §7.1
 # Correcciones: CORR-02..14 (sin aplicar F5/F6; sin exportar parquet intermedios)
 
 # Materializa las 5 tablas armonizadas en la base de destino (ena_armonizado.duckdb)
