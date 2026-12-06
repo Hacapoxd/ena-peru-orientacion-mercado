@@ -3,10 +3,10 @@
 | Campo | Detalle |
 |---|---|
 | **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
-| **Versión** | 1.1.2 — 2026-12-05 |
-| **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10 y como **sujeto a verificación 4.3-B**) |
+| **Versión** | 1.2 — 2026-12-06 |
+| **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
 | **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
-| **Evidencia de respaldo** | `diagnosticos/INFORME_REVISION_VARIABLES.md`, `diagnosticos/INFORME_VERIFICACION_PIPELINE.md`, `diagnosticos/INFORME_CUESTIONARIOS_FICHAS.md`, `diagnosticos/INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md`, `diagnosticos/INFORME_4_3A_PREARMONIZACION.md` y sus salidas en `diagnosticos/salidas/` |
+| **Evidencia de respaldo** | Todos en `diagnosticos/`: `INFORME_REVISION_VARIABLES.md`, `INFORME_VERIFICACION_PIPELINE.md`, `INFORME_CUESTIONARIOS_FICHAS.md`, `INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md`, `INFORME_4_3A_PREARMONIZACION.md`, `INFORME_4_5_DIAG.md` y sus salidas en `diagnosticos/salidas/` |
 
 > **Regla de uso:** Ningún script del pipeline puede construir, filtrar o excluir una variable de forma distinta a lo escrito aquí. Si algo debe cambiar, primero se actualiza este documento (nueva versión) y luego el código.
 
@@ -44,7 +44,7 @@
 **Ya no se filtra por `P219_EQUIV_KG`.** Un cultivo con `PRODUCCION_KG` nulo sigue siendo válido para el modelo Ex-Ante.
 
 - **Momento de F2 y F3 (v1.1.2):** `RESFIN = 1` y `CODIGO = 1` se aplican en **todos los módulos antes de agregar** por UA.
-- **Filas de cultivo idénticas (v1.1.2, sujeto a verificación 4.3-B):** se conservan. Si en el CSV crudo son idénticas en todas las columnas, se revisa la decisión.
+- **Filas de cultivo idénticas (v1.1.2; confirmado en 4.3-B):** se conservan.
 
 ### 2.2 Variable de corte: superficie agrícola cultivada (`C09`)
 
@@ -55,7 +55,7 @@
 
 - **Aclaración (v1.1.1, verificada en `INFORME_DIAGNOSTICO_C09.md`):** en 2015–2022 la superficie está en `P1206_SUP_1` y `P1206_SUP_2`, **no** en `P1206`. Desde 2023 `P1206` es otra pregunta (maquinaria, valores 1/2) y las columnas `P1202_*` pertenecen a otro bloque (`CAP1200A_IS`): **no usar `P1206` ni `P1202_*` para `C09` en 2023–2025.**
 - **Cálculo en 2015–2022 (v1.1.2):** la superficie y la equivalencia suelen estar en filas distintas: primero se suma la superficie por UA y luego se multiplica por la equivalencia de la UA.
-- **`C09` nulo (v1.1.2, sujeto a verificación 4.3-B):** la UA se **conserva**; para F6 se trata como 0 ha instaladas. En 4.3-A: 30,286 UA y 90,578 filas-cultivo; universo tras F6: 1,218,953 filas.
+- **`C09` nulo (v1.1.2; confirmado en 4.3-B):** la UA se **conserva**; para F6 se trata como 0 ha instaladas. En 4.3-A: 30,286 UA y 90,578 filas-cultivo; universo tras F6: 1,218,953 filas (272,494 UA).
 - **No usar `P104_SUP_ha` para el corte:** incluye bosques y pastos naturales y eliminaría ~4,400 UA de pequeños agricultores en 2015–2022.
 - Validación: con `C09`, solo el 0.31% de las UA de 2015–2022 superan 50 ha (frente al 2.46% con `P104`). Conteos de referencia de UA > 50 ha: 58, 72, 66, 90, 71, 91 y 102 (2015–2019, 2021, 2022) y 336, 462 y 462 (2023–2025).
 - Impacto esperado: se pierde ~0.3–0.5% de filas por año en 2015–2022 y ~1.3–1.7% en 2023–2025. El % que vende cambia menos de 0.3 pp.
@@ -88,7 +88,7 @@
 
 | # | Variable | Nivel | Construcción exacta | Valores / tratamiento | Notas |
 |---|---|---|---|---|---|
-| 1 | `P104_SUP_ha` | UA | **2015:** fórmula con `P104_SUP_1/2` y `P104_EQUIV_1/2` (**sin mezclar `P1202`**). **2016–2017, 2019, 2021–2022:** `P104_SUP_ha` oficial. **2018:** fórmula con `P1202_ENT/DEC/EQUIV`. **2023–2025:** `P104_SUP_ha + COALESCE(P146_SUP_ha, 0)`. | ha ≥ 0 | Superficie total de la UA en los últimos 12 meses. En 2023+ `P104` es "actualmente" y `P146` suma las parcelas adicionales de 12 meses (verificado: igual a `SUM(P147)` en 98–99.7% de UA). Corrige el bug de 2015 (4,634 filas infladas). |
+| 1 | `P104_SUP_ha` | UA | **2015:** fórmula con `P104_SUP_1/2` y `P104_EQUIV_1/2` (**sin mezclar `P1202`**). **2016–2017, 2019, 2021–2022:** `P104_SUP_ha` oficial. **2018:** fórmula con `P1202_ENT/DEC/EQUIV`. **2023–2025:** `P104_SUP_ha + COALESCE(P146_SUP_ha, 0)`. | ha ≥ 0 | Superficie total de la UA en los últimos 12 meses. En 2023+ `P104` es "actualmente" y `P146` suma las parcelas adicionales de 12 meses (verificado: igual a `SUM(P147)` en 98–99.7% de UA). Corrige el bug de 2015 (4,634 filas infladas). Valores extremos (máx. 14,004 ha): no se corrigen (ver §9). |
 | 2 | `NUM_PARCELAS` | UA | `P103` (2015–2017, 2019, 2021–2022); `P1201` (2018); `P102 + COALESCE(P145, 0)` (2023–2025) | 1–500 | Desde 2023 `P103` significa "parcelas en el segmento": **nunca usar `P103` en 2023–2025**. |
 | 3 | `P111_1` | UA | `MAX` por UA de tenencia = propietario: `P110_1` (2015–2022), `P111_1` (2023–2025). **Sin `P1215A_1`.** | 1 = tiene ≥ 1 parcela propia; 0 = no | Se define a nivel UA en todos los años porque en 2023 falta la llave de parcela en el 85% de los cultivos. Nombre en el paper: "Tiene al menos una parcela propia". |
 | 4 | `P204_TIPO` | Cultivo | Directo de `CAP200AB` | 1 Transitorio, 2 Permanente estacional, 3 Permanente continuo | Estable 2015–2025. |
@@ -117,10 +117,17 @@
 
 | # | Variable | Nivel | Construcción exacta | Valores / tratamiento | Notas |
 |---|---|---|---|---|---|
-| 25 | `P217_SUP_ha` | Cultivo | Oficial cuando existe (2016–2017, 2019, 2021–2025). **2015:** `(P217_SUP_1 + P217_SUP_2/1000) × EQUIV de P104` (**sin `P1202`**). **2018:** igual, pero con `EQUIV de P1202`. | ha; `< 0.0001` → NA; en 2018, NA si `P217 > 10 × P104` (8 filas) | Corrige el bug de 2015 (113 filas infladas hasta 10,000×). La regla `10 × P104` se aplica solo a 2018; las 3 filas de 2022 se revisan en el paso 4.5. |
-| 26 | `PRODUCCION_KG` | Cultivo | `(P219_CANT_1 + P219_CANT_2/1000) × P219_EQUIV_KG` | kg ≥ 0. **Se eliminan** los topes `EQUIV > 1000`, `CANT_1 ≥ 9,999,999` y `CANT_2 ≥ 999` (no son centinelas). Validación por rendimiento: **PENDIENTE** (Sección 10). | `P219_EQUIV_KG` es el peso de **una unidad** de medida, no la producción. Recupera 8,151 cosechas válidas (alfalfa por cortes, forrajes). Incluye producción "cosechó/cosechará" (limitación). |
-| 27 | `P1001A_TOTAL` | UA | Gasto agrícola total, deflactado a soles constantes | S/ ≥ 0 | Excluye insumos de Cap. 200E. Serie de deflactor: **PENDIENTE** (Sección 10). |
+| 25 | `P217_SUP_ha` | Cultivo | Oficial cuando existe (2016–2017, 2019, 2021–2025). **2015:** `(P217_SUP_1 + P217_SUP_2/1000) × EQUIV de P104` (**sin `P1202`**). **2018:** igual, pero con `EQUIV de P1202`. | ha; `< 0.0001` → NA. **Regla de coherencia (v1.2, todos los años):** NA si `P217_SUP_ha > 10 × P104_SUP_ha`. | Corrige el bug de 2015 (113 filas infladas hasta 10,000×). La regla `10 × P104` (antes solo 2018) se aplica ahora a **todos los años**; en la serie 2015–2023 afecta 8 filas de 2018 (ya anuladas en armonización) y 3 de 2022. Se aplica en `R/13_calidad_produccion.R`, antes de la validación de `PRODUCCION_KG`. |
+| 26 | `PRODUCCION_KG` | Cultivo | `(P219_CANT_1 + P219_CANT_2/1000) × P219_EQUIV_KG` | kg ≥ 0. **Se eliminan** los topes `EQUIV > 1000`, `CANT_1 ≥ 9,999,999` y `CANT_2 ≥ 999` (no son centinelas). **Validación (v1.2):** ver regla abajo. | `P219_EQUIV_KG` es el peso de **una unidad** de medida, no la producción. Recupera 8,151 cosechas válidas (alfalfa por cortes, forrajes). Incluye producción "cosechó/cosechará" (limitación). |
+| 27 | `P1001A_TOTAL` | UA | Gasto agrícola total, deflactado a soles constantes | S/ ≥ 0 | Excluye insumos de Cap. 200E. Deflactor: IPC Nacional INEI (P1). |
 | 28 | `P707_1` | UA | Directo | 1/2 | Uso de información de precios. Simultánea a la venta (riesgo de causalidad inversa). **Nunca en Ex-Ante.** |
+
+**Regla de validación de `PRODUCCION_KG` (v1.2, cierra P2):** se aplica después de la regla de coherencia de `P217_SUP_ha`.
+- Rendimiento = `PRODUCCION_KG / P217_SUP_ha` (solo si `P217_SUP_ha` no es nulo y es > 0).
+- `PRODUCCION_KG` = NA si el rendimiento es > 1,000,000 kg/ha (cualquier cultivo) **o** si el rendimiento es ≥ 20 × mediana de su cultivo (`P204_COD`).
+- Mediana **sin ponderar**, calculada **solo con 2015–2023** (después de la regla de `P217`), solo para cultivos con ≥ 50 filas con rendimiento definido. Las mismas medianas se aplican a todos los años (2024–2025 nunca participan en el cálculo).
+- Cultivos sin mediana (menos de 50 filas): solo el tope absoluto de 1,000,000 kg/ha.
+- El umbral de 20× es **criterio del equipo**: los datos no marcan un corte natural (en 2015–2023 solo cambian 4–6 filas de 908,124). Evidencia: `INFORME_4_5_DIAG.md`.
 
 ---
 
@@ -150,6 +157,7 @@
 
 - **Hallazgo clave:** al ponderar, el salto 2022→2023 en superficie cosechada desaparece (mediana 0.100 → 0.100 ha). El salto no ponderado es efecto del nuevo muestreo por áreas, y los pesos INEI lo corrigen. **Todas las métricas descriptivas y de evaluación se reportan ponderadas.**
 - Desde 2023 los pesos tienen otra escala (mediana 63 → 14.5, con valores cercanos a 0). La normalización de pesos para entrenar queda **PENDIENTE** (Sección 10).
+- **`UPM_GRUPO` (v1.2):** `UPM_GRUPO` = marco + `UPM` (marco = `CONGLOMERADO` en 2015–2022, `NSEGM` en 2023–2025). Se crea en el paso 5 (partición) y es el grupo para la validación cruzada. Motivo: 3,930 códigos de `UPM` se repiten entre ambos marcos con numeraciones independientes (verificado en 4.4). Para el bootstrap del test 2025 no hace falta (todo es `NSEGM`).
 
 ---
 
@@ -181,7 +189,7 @@
 | 9 | Ingestar `MODULO_ORIGEN` y hacer explícito el filtro `CAP200AB` | `R/01`, `R/02` | Hoy depende de `P219_EQUIV_KG` |
 | 10 | Normalizar `UA` (sin ceros a la izquierda) en todas las llaves | `R/01` | Riesgo latente en 2021 |
 | 11 | Edad del titular `15–100` | `R/02` | 334 filas anuladas |
-| 12 | NA en las 8 filas de 2018 con `P217 > 10 × P104` | `R/02` | Error de unidad del INEI |
+| 12 | NA en las filas con `P217 > 10 × P104` (v1.2: **todos los años**; 8 filas de 2018 y 3 de 2022) | `R/02`, `R/13` | Error de unidad del INEI |
 | 13 | Construir `ORIENTACION_MERCADO` incluyendo `P220_1_CANT_2` | `R/02` | 2 filas en 2016 |
 | 14 | Quitar el filtro de universo basado en `P219_EQUIV_KG` | `R/02` | Reemplazado por F4 y F5 |
 | 15 | Corregir el diccionario del estudio (`P208`, `P219_EQUIV_KG`, `P204_TIPO`) | `docs/` | Definiciones erróneas |
@@ -199,6 +207,10 @@
 7. **El estrato muestral no es armonizable**; la inferencia usa solo UPM y pesos.
 8. **Las fichas técnicas no publican la fórmula de calibración** de los factores de expansión.
 9. **Corte de 50 ha aproximado con `C09`:** reproduce el criterio INEI, pero no es idéntico al marco CENAGRO 2012 (0.31% de UA de 2015–2022 lo superan).
+10. **`P104_SUP_ha` con valores extremos** (máx. 14,004 ha en 2021; hasta 4,689 ha con `C09` de 0.158 ha en 2023) no se corrigen. Parte es plausible (castaña en Madre de Dios, pastos) y parte parece error de unidad; no se pueden separar con los datos. Se tratan en el preprocesamiento (transformación logarítmica ajustada solo con Train).
+11. **`P104_SUP_ha < C09`** en 2,186 filas (650 UA) en 2015–2022 y 0 en 2023. Sin explicación verificada.
+12. **`P217_SUP_ha > C09`** en 67,436 filas (7.4%) en 2015–2023. Sin explicación verificada (puede ser pastos, doble campaña o cultivos asociados).
+13. **UA con `C09` nulo:** 31 de las 74 filas con `P217 > 50 ha` (2015–2023) pertenecen a UA con `C09` nulo, que se conservan (R1). Efecto pequeño, no medido a nivel UA.
 
 ---
 
@@ -207,7 +219,7 @@
 | # | Tema | Opciones | Recomendación |
 |---|---|---|---|
 | P1 | Serie del deflactor para `P1001A_TOTAL` | **APROBADO (v1.1):** IPC Nacional INEI | Guardar en `config/ipc_peru_2015_2025.csv` con fuente, código de serie y fecha de corte |
-| P2 | Regla de validación de `PRODUCCION_KG` | **APROBADO (v1.1):** marcar como NA los rendimientos (kg/ha) físicamente imposibles, con umbral definido **por cultivo** | El umbral exacto se fija con los datos al reconstruir `R/02` y se documenta aquí en la v1.2 |
+| P2 | Regla de validación de `PRODUCCION_KG` | **CERRADO en v1.2:** ver Sección 4.2 (regla de rendimiento y regla de `P217`) | — |
 | P3 | Normalización de pesos para entrenar | Pesos normalizados por año (suma igual por año) y revisión de extremos | Decidir en la etapa de modelado |
 | P4 | Cuestionario definitivo 2018 | Descargar el definitivo (el disponible es la "I Prueba Piloto") | Opcional; solo para el anexo |
 
@@ -221,3 +233,4 @@
 | 1.1 | 2026-11-29 | Aprobados P1 (deflactor IPC Nacional INEI) y P2 (validación de rendimiento por cultivo). |
 | 1.1.1 | 2026-12-02 | Corrección de redacción (sin cambio de decisiones): `C09` en 2015–2022 usa `P1206_SUP_1/2` y `P1202_EQUIV_1/2` (no `P1206`); `P1206` desde 2023 es maquinaria; `P1202_*` desde 2023 es otro bloque. Actualizados §2.2, §5 y corrección #7. Verificado en `INFORME_DIAGNOSTICO_C09.md`. |
 | 1.1.2 | 2026-12-05 | Aprobadas las decisiones del 4.3-A: R1 `C09` nulo se conserva (§2.2); R2 duplicados de `CAP200E` (var. 9–11); R3 F4 exige `P208`/`P212` en 2015–2024; R4 filas idénticas se conservan (§2.1); R5 regla `10 × P104` solo 2018 (var. 25); R6 `P214` (var. 8); R7 `P101 > 89` → NA (var. 22); R8 F2/F3 antes de agregar (§2.1); R10 `PESO > 0` (§6). R1 y R4 sujetas a verificación en 4.3-B. Cifras corregidas: 8,151 (antes 8,551) y 15,247 filas (antes 15,245). |
+| 1.2 | 2026-12-06 | Cierre de P2: regla de `PRODUCCION_KG` (≥ 20 × mediana del cultivo o > 1,000,000 kg/ha; medianas solo 2015–2023). Regla `P217 > 10 × P104` extendida a todos los años (reemplaza la regla solo-2018; corrección #12). `UPM_GRUPO` (§6). Confirmadas R1 y R4 en 4.3-B (se quita "sujeto a verificación"). Rutas de informes movidas a `diagnosticos/`. Limitaciones 10–13 (§9). Universo tras F6: 1,218,953 filas, 272,494 UA. |
