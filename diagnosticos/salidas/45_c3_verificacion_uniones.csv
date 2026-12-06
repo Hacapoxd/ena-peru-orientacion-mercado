@@ -1,0 +1,5 @@
+"union","filas_antes","filas_despues","conserva_exacto"
+"d LEFT JOIN arm.ua_armonizado (llave 7 cols)",908182,908182,TRUE
+"d INNER JOIN arm.ua_armonizado (llave 7 cols)",908182,908182,TRUE
+"d LEFT JOIN arm.cultivo_armonizado (ID_FILA_CULTIVO)",908182,908182,TRUE
+"d INNER JOIN arm.cultivo_armonizado (ID_FILA_CULTIVO)",908182,908182,TRUE
