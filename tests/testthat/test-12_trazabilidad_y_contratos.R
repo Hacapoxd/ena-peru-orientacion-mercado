@@ -14,11 +14,9 @@ testthat::test_that("D3a: trazabilidad.csv cubre CORR-01..15 y apunta a recursos
   testthat::expect_identical(names(traz), cols_esp)
   testthat::expect_identical(traz$correccion, sprintf("CORR-%02d", 1:15))
 
-  # CORR-01, CORR-09 y CORR-14 deben figurar como "pendiente 4.4"
-  pend <- traz$correccion[traz$estado == "pendiente 4.4"]
-  testthat::expect_setequal(pend, c("CORR-01", "CORR-09", "CORR-14"))
+  # Paso 4.4: todas las 15 correcciones (CORR-01..15) deben estar implementadas
   impl <- traz[traz$estado == "implementada", , drop = FALSE]
-  testthat::expect_equal(nrow(impl), 12L)
+  testthat::expect_equal(nrow(impl), 15L)
 
   targets_txt <- paste(readLines(ruta_proyecto("_targets.R", raiz = raiz), warn = FALSE),
                        collapse = "\n")

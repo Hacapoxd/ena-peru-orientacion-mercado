@@ -18,6 +18,7 @@ rutas:
     ena_2025: "data/raw/ENA_2025_consolidado.csv"
   duckdb: "data/processed/ena_v2.duckdb"
   duckdb_armonizado: "data/processed/ena_armonizado.duckdb"
+  dataset_modelo_parquet: "data/processed/ena_dataset_modelo.parquet"
   processed: "data/processed"
   results: "results"
   config: "config"
@@ -65,6 +66,8 @@ poblacion:
   p204_tipo_validos: [1, 2, 3]
   umbral_superficie_ha: 50.0
   variable_corte: "C09"
+  id_fila_cultivo: "ID_FILA_CULTIVO"
+  metadatos_cultivo: ["P204_COD", "P204_NOM"]
 
 # Llave única de Unidad Agropecuaria (DEC §4; UA normalizada sin ceros a la izquierda)
 llave_ua: ["ANIO", "CCDD", "CCPP", "CCDI", "UPM", "ID_UA", "UA"]

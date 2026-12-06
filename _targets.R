@@ -5,7 +5,10 @@
 library(targets)
 
 tar_option_set(
-  packages = c("DBI", "duckdb", "yaml", "tibble", "checkmate", "pointblank", "here", "fs")
+  packages = c(
+    "DBI", "duckdb", "yaml", "tibble", "checkmate",
+    "pointblank", "here", "fs", "dplyr", "dbplyr", "logger"
+  )
 )
 
 tar_source(c(
@@ -13,7 +16,8 @@ tar_source(c(
   "R/utils_validacion.R",
   "R/utils_armonizacion.R",
   "R/10_ingesta.R",
-  "R/11_armonizar.R"
+  "R/11_armonizar.R",
+  "R/12_poblacion.R"
 ))
 
 cfg_ini <- leer_config()
@@ -70,6 +74,59 @@ list(
       vars_cfg <- leer_variables(ruta = arch_variables)
       generar_diccionario_variables(vars_cfg = vars_cfg, ruta_out = cfg$rutas$diccionario_csv)
       cfg$rutas$diccionario_csv
+    },
+    format = "file"
+  ),
+
+  # Etapa 12: Población F1-F6 y dataset del modelo en Parquet (read_only sobre ena_armonizado)
+  tar_target(
+    dataset_modelo,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      vars_cfg <- leer_variables(ruta = arch_variables)
+      res <- construir_dataset_modelo(
+        cfg = cfg, vars_cfg = vars_cfg, ruta_db_armonizado = db_armonizado, validar = TRUE
+      )
+      res$ruta_parquet
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    validacion_dataset_modelo,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      vars_cfg <- leer_variables(ruta = arch_variables)
+      espec <- especificar_columnas_modelo(cfg, vars_cfg)
+      ruta_html <- ruta_resultados("12_poblacion", "validacion", "validacion_dataset_modelo.html")
+      validar_dataset_pointblank(
+        ruta_parquet = dataset_modelo, cfg = cfg, vars_cfg = vars_cfg,
+        espec = espec, ruta_html = ruta_html
+      )
+      ruta_html
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    tabla_cascada_poblacion,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      vars_cfg <- leer_variables(ruta = arch_variables)
+      invisible(dataset_modelo)
+      exportar_cascada_poblacion(
+        cfg = cfg, vars_cfg = vars_cfg, ruta_db_armonizado = db_armonizado
+      )
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    tabla_na_poblacion,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      vars_cfg <- leer_variables(ruta = arch_variables)
+      exportar_na_poblacion(ruta_parquet = dataset_modelo, cfg = cfg, vars_cfg = vars_cfg)
     },
     format = "file"
   )
