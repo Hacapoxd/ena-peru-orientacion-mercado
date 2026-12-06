@@ -149,54 +149,44 @@ obtener_nombres_predictoras <- function(vars_cfg, escenario = c("ex_ante", "comp
 # --- Conexión DuckDB (read_only por defecto; solo 10_ingesta escribe) --------
 
 # Abre conexión DuckDB aplicando límites de memoria/hilos (CONTEXTO §3 y §8.1)
-abrir_duckdb <- function(ruta_db = NULL,
-                         read_only = TRUE,
-                         cfg = NULL,
-                         origen = NULL,
-                         raiz = here::here()) {
+abrir_duckdb <- function(ruta_db = NULL, read_only = TRUE, cfg = NULL,
+                         origen = NULL, raiz = here::here()) {
   checkmate::assert_flag(read_only)
   checkmate::assert_string(ruta_db, min.chars = 1L, null.ok = TRUE)
   checkmate::assert_string(origen, min.chars = 1L, null.ok = TRUE)
+  if (is.null(cfg) && is.null(ruta_db)) cfg <- leer_config(raiz = raiz)
 
-  if (is.null(cfg) && is.null(ruta_db)) {
-    cfg <- leer_config(raiz = raiz)
-  }
-  escritor_ok <- if (!is.null(cfg$duckdb$escritor_autorizado)) {
-    cfg$duckdb$escritor_autorizado
-  } else {
-    "10_ingesta"
-  }
-
-  # Política de escritura exclusiva: solo 10_ingesta puede escribir el .duckdb (CONTEXTO §8.1)
-  if (!read_only && !identical(origen, escritor_ok)) {
-    stop(
-      sprintf(
-        "Escritura en DuckDB rechazada: solo origen = '%s' puede abrir con read_only = FALSE.",
-        escritor_ok
-      ),
-      call. = FALSE
-    )
-  }
-
+  # Resolver ruta destino antes de validar escritor autorizado por archivo (CONTEXTO §8.1)
   ruta_final <- if (is.null(ruta_db)) {
     ruta_proyecto(cfg$rutas$duckdb, raiz = raiz)
   } else {
     ruta_proyecto(ruta_db, raiz = raiz)
   }
+  nombre_db <- basename(ruta_final)
+  mapa_esc <- cfg$duckdb$escritor_por_archivo
+  escritor_ok <- if (!is.null(mapa_esc) && nombre_db %in% names(mapa_esc)) {
+    as.character(mapa_esc[[nombre_db]])[[1L]]
+  } else if (!is.null(cfg$duckdb$escritor_autorizado)) {
+    as.character(cfg$duckdb$escritor_autorizado)[[1L]]
+  } else {
+    "10_ingesta"
+  }
 
+  # Política de un solo escritor por archivo DuckDB (CONTEXTO §8.1)
+  if (!read_only && !identical(origen, escritor_ok)) {
+    stop(sprintf(
+      "Escritura en '%s' rechazada: solo origen = '%s' puede abrir con read_only = FALSE.",
+      nombre_db, escritor_ok
+    ), call. = FALSE)
+  }
   if (read_only) {
     checkmate::assert_file_exists(ruta_final, access = "r")
   } else {
     asegurar_directorio(dirname(ruta_final))
   }
-
   limites <- interno_limites_desde_cfg(cfg)
   con <- DBI::dbConnect(duckdb::duckdb(), dbdir = ruta_final, read_only = read_only)
-  interno_aplicar_limites_duckdb(
-    con,
-    memory_limit = limites$memory_limit,
-    threads = limites$threads
-  )
+  interno_aplicar_limites_duckdb(con, limites$memory_limit, limites$threads)
   con
 }
 
@@ -217,7 +207,6 @@ leer_parquet_duckdb <- function(ruta, columnas = NULL, filtro_sql = NULL, cfg = 
 
   con <- interno_duckdb_memoria(cfg)
   on.exit(cerrar_duckdb(con), add = TRUE)
-
   sel_cols <- if (is.null(columnas)) {
     "*"
   } else {
@@ -226,11 +215,8 @@ leer_parquet_duckdb <- function(ruta, columnas = NULL, filtro_sql = NULL, cfg = 
       collapse = ", "
     )
   }
-  ruta_sql <- interno_escapar_sql(ruta)
-  consulta <- sprintf("SELECT %s FROM read_parquet('%s')", sel_cols, ruta_sql)
-  if (!is.null(filtro_sql)) {
-    consulta <- sprintf("%s WHERE %s", consulta, filtro_sql)
-  }
+  consulta <- sprintf("SELECT %s FROM read_parquet('%s')", sel_cols, interno_escapar_sql(ruta))
+  if (!is.null(filtro_sql)) consulta <- sprintf("%s WHERE %s", consulta, filtro_sql)
   tibble::as_tibble(DBI::dbGetQuery(con, consulta))
 }
 
@@ -242,18 +228,55 @@ escribir_parquet_duckdb <- function(datos, ruta, compresion = "ZSTD", cfg = NULL
   asegurar_directorio(dirname(ruta))
   con <- interno_duckdb_memoria(cfg)
   on.exit(cerrar_duckdb(con), add = TRUE)
-
   nombre_vista <- "_ena_tmp_export"
   duckdb::duckdb_register(con, nombre_vista, as.data.frame(datos), overwrite = TRUE)
   on.exit(duckdb::duckdb_unregister(con, nombre_vista), add = TRUE)
-
-  ruta_sql <- interno_escapar_sql(ruta)
   sql <- sprintf(
     "COPY %s TO '%s' (FORMAT PARQUET, COMPRESSION '%s')",
-    nombre_vista,
-    ruta_sql,
-    compresion
+    nombre_vista, interno_escapar_sql(ruta), compresion
   )
   DBI::dbExecute(con, sql)
   invisible(as.character(fs::path_norm(ruta)))
+}
+
+# --- Diccionario oficial desde config/variables.yml (CORR-15, DEC §8) --------
+
+generar_diccionario_variables <- function(vars_cfg = NULL, ruta_out = NULL, raiz = here::here()) {
+  if (is.null(vars_cfg)) vars_cfg <- leer_variables(raiz = raiz)
+  formatear_item <- function(it, bloque_def = NULL) {
+    vv <- it$valores_validos
+    val_txt <- if (is.null(vv)) {
+      ""
+    } else if (is.list(vv)) {
+      paste(sprintf("%s=%s", names(vv), unlist(vv)), collapse = "; ")
+    } else {
+      paste(as.character(unlist(vv)), collapse = ", ")
+    }
+    tibble::tibble(
+      nombre = as.character(it$nombre),
+      bloque = if (!is.null(bloque_def)) bloque_def else as.character(it$bloque),
+      nivel = if (!is.null(it$nivel)) as.character(it$nivel) else "",
+      tipo = if (!is.null(it$tipo)) as.character(it$tipo) else "",
+      valores_validos = val_txt,
+      na_estructural = paste(as.character(unlist(it$na_estructural)), collapse = ", "),
+      decision = as.character(it$decision),
+      descripcion = as.character(it$descripcion)
+    )
+  }
+  aux_p219 <- Filter(function(x) identical(x$nombre, "P219_EQUIV_KG"), vars_cfg$excluidas)
+  checkmate::assert_list(aux_p219, len = 1L)
+  dic <- do.call(rbind, c(
+    list(formatear_item(vars_cfg$objetivo)),
+    lapply(vars_cfg$diseno_muestral, formatear_item),
+    lapply(vars_cfg$predictoras, formatear_item),
+    list(formatear_item(aux_p219[[1L]], bloque_def = "auxiliar"))
+  ))
+  checkmate::assert_true(all(nzchar(trimws(dic$descripcion))))
+  checkmate::assert_true(all(nzchar(trimws(dic$decision))))
+  if (!is.null(ruta_out)) {
+    ruta_abs <- ruta_proyecto(ruta_out, raiz = raiz)
+    asegurar_directorio(dirname(ruta_abs))
+    utils::write.csv(dic, ruta_abs, row.names = FALSE)
+  }
+  dic
 }

@@ -318,9 +318,12 @@ excluidas:
     decision: "DEC §5"
 
   - nombre: "P219_EQUIV_KG"
+    nivel: "Cultivo"
+    tipo: "numerica"
     motivo: "No es producción (factor de conversión)"
     uso_permitido: "Solo para calcular PRODUCCION_KG"
     decision: "DEC §5"
+    descripcion: "Peso en kg por una unidad de medida, no producción (factor de conversión solo para calcular PRODUCCION_KG)."
 
   - nombre: "P220_*"
     motivo: "Definen la variable objetivo (fuga directa)"

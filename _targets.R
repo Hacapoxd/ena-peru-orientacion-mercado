@@ -1,0 +1,76 @@
+# Pipeline reproducible ENA Perú 2015-2025 (targets)
+# Conecta ingesta (ena_v2.duckdb) con armonización (ena_armonizado.duckdb) y diccionario (CORR-15)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.1.2), docs/CONTEXTO_PROYECTO_ENA.md (§8)
+
+library(targets)
+
+tar_option_set(
+  packages = c("DBI", "duckdb", "yaml", "tibble", "checkmate", "pointblank", "here", "fs")
+)
+
+tar_source(c(
+  "R/utils_io.R",
+  "R/utils_validacion.R",
+  "R/utils_armonizacion.R",
+  "R/10_ingesta.R",
+  "R/11_armonizar.R"
+))
+
+cfg_ini <- leer_config()
+sql_armonizacion <- sort(as.character(fs::dir_ls(ruta_proyecto(cfg_ini$rutas$sql), glob = "*.sql")))
+
+list(
+  # Entradas rastreadas por archivo (modificar CSV, config o SQL invalida lo dependiente)
+  tar_target(arch_config, "config/config.yml", format = "file"),
+  tar_target(arch_cols_ingesta, cfg_ini$rutas$columnas_ingesta_yml, format = "file"),
+  tar_target(arch_variables, cfg_ini$rutas$variables_yml, format = "file"),
+  tar_target(arch_csv_1424, cfg_ini$rutas$csv_crudos$ena_2014_2024, format = "file"),
+  tar_target(arch_csv_2025, cfg_ini$rutas$csv_crudos$ena_2025, format = "file"),
+  tar_target(arch_sql_armonizar, sql_armonizacion, format = "file"),
+
+  # Etapa 10: Ingesta fiel -> data/processed/ena_v2.duckdb (único escritor: 10_ingesta)
+  tar_target(
+    db_ingesta,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      res <- ejecutar_ingesta(
+        cfg = cfg,
+        ruta_cols = arch_cols_ingesta,
+        rutas_csv = c("2014_2024" = arch_csv_1424, "2025" = arch_csv_2025)
+      )
+      res$ruta_db
+    },
+    format = "file"
+  ),
+
+  # Etapa 11: Armonización -> data/processed/ena_armonizado.duckdb (único escritor: 11_armonizar)
+  tar_target(
+    db_armonizado,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      invisible(arch_variables)
+      res <- ejecutar_armonizacion_ua(
+        cfg = cfg,
+        ruta_db = db_ingesta,
+        archivos_sql = basename(arch_sql_armonizar),
+        escribir_db = TRUE,
+        exportar = TRUE,
+        validar = TRUE
+      )
+      res$ruta_db_armonizado
+    },
+    format = "file"
+  ),
+
+  # CORR-15: Diccionario oficial generado desde config/variables.yml (única fuente de verdad)
+  tar_target(
+    diccionario_variables,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      vars_cfg <- leer_variables(ruta = arch_variables)
+      generar_diccionario_variables(vars_cfg = vars_cfg, ruta_out = cfg$rutas$diccionario_csv)
+      cfg$rutas$diccionario_csv
+    },
+    format = "file"
+  )
+)

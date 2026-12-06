@@ -1,6 +1,6 @@
--- Paso 4.3-B: Superficies y variables de tenencia/parcelas a nivel UA
+-- Paso 4.3-B / 4.3-C: Superficies y variables de tenencia/parcelas a nivel UA
 -- Referencias: DEC §2.2 (C09), DEC §4.1-#1 (P104), #2 (NUM_PARCELAS), #3 (P111_1)
--- Correcciones: CORR-04, CORR-05, CORR-07, CORR-08, R1, R8
+-- Correcciones: CORR-04, CORR-05, CORR-07, CORR-08, R1, R8; A2 (C09 sumado en DECIMAL exacto)
 
 CREATE OR REPLACE TEMP VIEW v_superficies_ua AS
 WITH agg_ua AS (
@@ -75,22 +75,32 @@ WITH agg_ua AS (
           THEN TRY_CAST(ROUND(TRY_CAST(P111_1 AS DOUBLE)) AS INTEGER)
       END
     ) AS P111_1,
-    -- DEC §2.2 y CORR-07: C09 en 2015-2022 (sumar superficie por UA y luego multiplicar por equiv)
+    -- DEC §2.2, CORR-07 y A2: suma C09 2015-2022 en DECIMAL exacto (orden-independiente)
     SUM(
       CASE
         WHEN ANIO <= 2022 AND P1206_SUP_1 IS NOT NULL THEN
-          TRY_CAST(P1206_SUP_1 AS DOUBLE) + COALESCE(TRY_CAST(P1206_SUP_2 AS DOUBLE), 0.0) / 1000.0
+          CAST(TRY_CAST(P1206_SUP_1 AS DECIMAL(18, 3)) AS DECIMAL(18, 6))
+          + CAST(COALESCE(TRY_CAST(P1206_SUP_2 AS DECIMAL(18, 3)), CAST(0 AS DECIMAL(18, 3)))
+            * CAST(0.001 AS DECIMAL(4, 3)) AS DECIMAL(18, 6))
       END
-    ) AS sum_p1206_orig,
-    -- DEC §2.2 y CORR-07: C09 en 2023-2025 (P115_COD < 9000 y excluir USOSTIERRA en 2025)
+    ) AS sum_p1206_dec,
+    MAX(
+      CASE
+        WHEN ANIO <= 2022 AND P1202_EQUIV_1 IS NOT NULL THEN
+          CAST(TRY_CAST(P1202_EQUIV_1 AS DECIMAL(18, 4)) AS DECIMAL(18, 6))
+          + CAST(COALESCE(TRY_CAST(P1202_EQUIV_2 AS DECIMAL(18, 4)), CAST(0 AS DECIMAL(18, 4)))
+            * CAST(0.0001 AS DECIMAL(5, 4)) AS DECIMAL(18, 6))
+      END
+    ) AS equiv_p1202_dec,
+    -- DEC §2.2, CORR-07 y A2: suma C09 2023-2025 en DECIMAL(18,8) (P115_COD<9000, !USOSTIERRA)
     SUM(
       CASE
         WHEN ANIO >= 2023
           AND TRY_CAST(ROUND(TRY_CAST(P115_COD AS DOUBLE)) AS INTEGER) < 9000
           AND (ANIO < 2025 OR COALESCE(MODULO_ORIGEN, '') != 'USOSTIERRA')
-          THEN TRY_CAST(P117_SUP_ha AS DOUBLE)
+          THEN TRY_CAST(P117_SUP_ha AS DECIMAL(18, 8))
       END
-    ) AS c09_2325
+    ) AS c09_2325_dec
   FROM v_ena_f1_f3
   GROUP BY ANIO, CCDD, CCPP, CCDI, UPM, ID_UA, UA
 )
@@ -108,10 +118,10 @@ SELECT
     ELSE NULL
   END AS NUM_PARCELAS,
   a.P111_1,
-  -- DEC §2.2 (R1): si C09 es nulo, se conserva NULL en la tabla (F6 se aplica en 4.4)
+  -- DEC §2.2 (R1) y A2: C09 determinista desde DECIMAL; si es nulo se conserva NULL (F6 en 4.4)
   CASE
-    WHEN u.ANIO <= 2022 THEN a.sum_p1206_orig * a.EQUIV_P1202_1522
-    ELSE a.c09_2325
+    WHEN u.ANIO <= 2022 THEN CAST(a.sum_p1206_dec * a.equiv_p1202_dec AS DOUBLE)
+    ELSE CAST(a.c09_2325_dec AS DOUBLE)
   END AS C09,
   a.EQUIV_P104_2015,
   CASE WHEN u.ANIO = 2018 THEN a.EQUIV_P1202_1522 END AS EQUIV_P1202_2018

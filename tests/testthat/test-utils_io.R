@@ -10,6 +10,8 @@ testthat::test_that("leer_config carga parámetros oficiales de DEC v1.1", {
   testthat::expect_equal(cfg$duckdb$memory_limit, "3GB")
   testthat::expect_true(isTRUE(cfg$duckdb$read_only_default))
   testthat::expect_equal(cfg$duckdb$escritor_autorizado, "10_ingesta")
+  testthat::expect_equal(cfg$duckdb$escritor_por_archivo$ena_v2.duckdb, "10_ingesta")
+  testthat::expect_equal(cfg$duckdb$escritor_por_archivo$ena_armonizado.duckdb, "11_armonizar")
 
   # DEC §2.1-F1: 2015-2019 y 2021-2025 (2020 no existe)
   anios_esp <- c(2015L:2019L, 2021L:2025L)

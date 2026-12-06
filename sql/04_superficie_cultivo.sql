@@ -18,7 +18,7 @@ WITH calc AS (
         (c.P217_SUP_1_NUM + COALESCE(c.P217_SUP_2_NUM, 0.0) / 1000.0) * s.EQUIV_P1202_2018
       ELSE c.P217_SUP_HA_OFI
     END AS p217_raw
-  FROM v_cultivos_f1_f5 c
+  FROM v_cultivos_f1_f4 c
   LEFT JOIN v_superficies_ua s
     ON c.ANIO = s.ANIO AND c.CCDD = s.CCDD AND c.CCPP = s.CCPP AND c.CCDI = s.CCDI
     AND c.UPM = s.UPM AND c.ID_UA = s.ID_UA AND c.UA = s.UA

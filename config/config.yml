@@ -17,10 +17,14 @@ rutas:
     # Nota: archivo comprimido en GZIP pese a extensión .csv (DEC §1)
     ena_2025: "data/raw/ENA_2025_consolidado.csv"
   duckdb: "data/processed/ena_v2.duckdb"
+  duckdb_armonizado: "data/processed/ena_armonizado.duckdb"
   processed: "data/processed"
   results: "results"
   config: "config"
+  columnas_ingesta_yml: "config/columnas_ingesta.yml"
   variables_yml: "config/variables.yml"
+  diccionario_csv: "docs/diccionario_variables.csv"
+  trazabilidad_csv: "docs/trazabilidad.csv"
   # Deflactor IPC Nacional INEI (DEC §10-P1)
   ipc_csv: "config/ipc_peru_2015_2025.csv"
   sql: "sql"
@@ -32,6 +36,9 @@ duckdb:
   threads: 4
   read_only_default: true
   escritor_autorizado: "10_ingesta"
+  escritor_por_archivo:
+    ena_v2.duckdb: "10_ingesta"
+    ena_armonizado.duckdb: "11_armonizar"
 
 # Serie temporal de estudio (DEC §2.1-F1, DEC §6)
 anios:
