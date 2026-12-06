@@ -1,0 +1,26 @@
+# Paso 4.4 — Fase 5.7: lintr (sesion limpia), testthat completo, segunda tar_make() y tar_outdated()
+cat("=== 5.7a lintr (sesion limpia sobre R/, tests/ y _targets.R) ===\n")
+lints <- c(lintr::lint_dir("R"), lintr::lint_dir("tests"), lintr::lint("_targets.R"))
+linters <- vapply(lints, function(x) x[["linter"]], character(1L))
+archivos <- vapply(lints, function(x) x[["filename"]], character(1L))
+cat("Total lints:", length(lints), "\n")
+print(table(linters))
+print(table(archivos, linters))
+no_ou <- lints[linters != "object_usage_linter"]
+cat("Lints distintos de object_usage_linter:", length(no_ou), "\n")
+if (length(no_ou) > 0L) print(no_ou)
+
+cat("\n=== 5.7b testthat completo ===\n")
+res_t <- testthat::test_dir("tests/testthat", reporter = "summary")
+df_t <- as.data.frame(res_t)
+cat(sprintf("\nRESUMEN TESTTHAT: passed=%d, failed=%d, error=%d\n",
+            sum(df_t$passed), sum(df_t$failed), sum(df_t$error)))
+stopifnot(sum(df_t$failed) == 0L, sum(df_t$error) == 0L)
+
+cat("\n=== 5.7c Segunda targets::tar_make() y tar_outdated() ===\n")
+targets::tar_make()
+outd <- targets::tar_outdated()
+cat("tar_outdated() longitud:", length(outd), "\n")
+if (length(outd) > 0L) print(outd)
+stopifnot(length(outd) == 0L)
+cat("[OK] 5.7 completado.\n")

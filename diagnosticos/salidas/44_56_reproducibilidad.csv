@@ -1,0 +1,5 @@
+"prueba","val1","val2","coincide"
+"parquet_contenido_run1_vs_run2","9eeeceeccb86f1abfc9aca5acbe87446","9eeeceeccb86f1abfc9aca5acbe87446",TRUE
+"parquet_archivo_run1_vs_run2","71eb26800993f2a7447ff3021206a768","71eb26800993f2a7447ff3021206a768",TRUE
+"ena_v2_inmutable_en_12","3a71f361299fd901518fe824113b4717","3a71f361299fd901518fe824113b4717",TRUE
+"tablas_arm_5_de_5_vs_fase0","5/5","5/5",TRUE
