@@ -1,0 +1,15 @@
+# Parámetros de calidad de superficies y producción (Paso 4.5, cierre de P2)
+# Fuente normativa: docs/DECISIONES_VARIABLES_ENA.md v1.2 (§4.2-#25 y §4.2-#26)
+
+reglas:
+  k_p217_p104: 10              # DEC v1.2 §4.2-#25 (P217_SUP_ha > 10 * P104_SUP_ha -> NA)
+  k_mediana: 20                # DEC v1.2 §4.2-#26 (rend >= 20 * mediana_cultivo -> NA)
+  tope_rend_kg_ha: 1000000     # DEC v1.2 §4.2-#26 (rend > 1,000,000 kg/ha -> NA)
+  n_min_cultivo: 50            # DEC v1.2 §4.2-#26 (mínimo de filas con rend para mediana)
+  anio_max_referencia: 2023    # DEC v1.2 §4.2-#26 (medianas solo con Train 2015-2023)
+
+rutas:
+  parquet_entrada: "data/processed/ena_dataset_modelo.parquet"                  # DEC v1.2 §4.2-#25/#26
+  parquet_salida: "data/processed/ena_dataset_modelo_final.parquet"             # DEC v1.2 §4.2-#25/#26
+  medianas_csv: "results/13_calidad/tablas/medianas_rendimiento_cultivo.csv"    # DEC v1.2 §4.2-#26
+  conteos_csv: "results/13_calidad/tablas/conteos_reglas_por_anio.csv"          # DEC v1.2 §4.2-#25/#26

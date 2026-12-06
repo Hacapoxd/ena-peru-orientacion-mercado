@@ -17,7 +17,8 @@ tar_source(c(
   "R/utils_armonizacion.R",
   "R/10_ingesta.R",
   "R/11_armonizar.R",
-  "R/12_poblacion.R"
+  "R/12_poblacion.R",
+  "R/13_calidad_produccion.R"
 ))
 
 cfg_ini <- leer_config()
@@ -127,6 +128,51 @@ list(
       cfg <- leer_config(ruta = arch_config)
       vars_cfg <- leer_variables(ruta = arch_variables)
       exportar_na_poblacion(ruta_parquet = dataset_modelo, cfg = cfg, vars_cfg = vars_cfg)
+    },
+    format = "file"
+  ),
+
+  # Etapa 13 (Paso 4.5): Calidad de P217_SUP_ha (R-A) y PRODUCCION_KG (R-B, DEC v1.2)
+  tar_target(arch_calidad, "config/calidad.yml", format = "file"),
+
+  tar_target(
+    medianas_rendimiento,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      cal <- leer_calidad(ruta = arch_calidad)
+      calcular_medianas_rendimiento(
+        ruta_parquet = dataset_modelo, cal = cal, cfg = cfg, ruta_csv = cal$rutas$medianas_csv
+      )
+      cal$rutas$medianas_csv
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    dataset_modelo_final,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      cal <- leer_calidad(ruta = arch_calidad)
+      res <- aplicar_reglas_calidad(
+        ruta_parquet = dataset_modelo, medianas = medianas_rendimiento, cal = cal,
+        ruta_salida = cal$rutas$parquet_salida, cfg = cfg
+      )
+      res$ruta_salida
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    tabla_calidad_conteos,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      cal <- leer_calidad(ruta = arch_calidad)
+      invisible(dataset_modelo_final)
+      aplicar_reglas_calidad(
+        ruta_parquet = dataset_modelo, medianas = medianas_rendimiento, cal = cal,
+        ruta_salida = NULL, cfg = cfg, ruta_conteos = cal$rutas$conteos_csv
+      )
+      cal$rutas$conteos_csv
     },
     format = "file"
   )

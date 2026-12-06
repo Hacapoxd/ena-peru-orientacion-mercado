@@ -266,7 +266,7 @@ predictoras:
     valores_validos: {min: 0.0001}
     na_estructural: []
     decision: "DEC §4.2-#25"
-    descripcion: "Superficie cosechada en ha (< 0.0001 a NA; en 2018 NA si P217 > 10 x P104; corrige 2015)."
+    descripcion: "Superficie cosechada en ha (< 0.0001 a NA; NA si P217 > 10 x P104 en todos los años; corrige 2015; DEC v1.2)."
 
   - nombre: "PRODUCCION_KG"
     bloque: "completo"
@@ -275,7 +275,7 @@ predictoras:
     valores_validos: {min: 0}
     na_estructural: []
     decision: "DEC §4.2-#26"
-    descripcion: "Producción en kg (>= 0; P219_EQUIV_KG es el peso de una unidad de medida, no la producción; incluye cosechó/cosechará)."
+    descripcion: "Producción en kg (>= 0; P219_EQUIV_KG es peso de 1 unidad; NA si rend > 1,000,000 kg/ha o >= 20 x mediana cultivo 2015-2023 con n>=50; DEC v1.2)."
 
   - nombre: "P1001A_TOTAL"
     bloque: "completo"
