@@ -3,7 +3,7 @@
 | Campo | Detalle |
 |---|---|
 | **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
-| **Versión** | 1.2 — 2026-12-06 |
+| **Versión** | 1.2.1 — 2026-12-07 |
 | **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
 | **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
 | **Evidencia de respaldo** | Todos en `diagnosticos/`: `INFORME_REVISION_VARIABLES.md`, `INFORME_VERIFICACION_PIPELINE.md`, `INFORME_CUESTIONARIOS_FICHAS.md`, `INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md`, `INFORME_4_3A_PREARMONIZACION.md`, `INFORME_4_5_DIAG.md` y sus salidas en `diagnosticos/salidas/` |
@@ -117,7 +117,7 @@
 
 | # | Variable | Nivel | Construcción exacta | Valores / tratamiento | Notas |
 |---|---|---|---|---|---|
-| 25 | `P217_SUP_ha` | Cultivo | Oficial cuando existe (2016–2017, 2019, 2021–2025). **2015:** `(P217_SUP_1 + P217_SUP_2/1000) × EQUIV de P104` (**sin `P1202`**). **2018:** igual, pero con `EQUIV de P1202`. | ha; `< 0.0001` → NA. **Regla de coherencia (v1.2, todos los años):** NA si `P217_SUP_ha > 10 × P104_SUP_ha`. | Corrige el bug de 2015 (113 filas infladas hasta 10,000×). La regla `10 × P104` (antes solo 2018) se aplica ahora a **todos los años**; en la serie 2015–2023 afecta 8 filas de 2018 (ya anuladas en armonización) y 3 de 2022. Se aplica en `R/13_calidad_produccion.R`, antes de la validación de `PRODUCCION_KG`. |
+| 25 | `P217_SUP_ha` | Cultivo | Oficial cuando existe (2016–2017, 2019, 2021–2025). **2015:** `(P217_SUP_1 + P217_SUP_2/1000) × EQUIV de P104` (**sin `P1202`**). **2018:** igual, pero con `EQUIV de P1202`. | ha; `< 0.0001` → NA. **Regla de coherencia (v1.2, todos los años):** NA si `P217_SUP_ha > 10 × P104_SUP_ha`. | Corrige el bug de 2015 (113 filas infladas hasta 10,000×). La regla `10 × P104` (antes solo 2018) se aplica ahora a **todos los años**; en la serie 2015–2023 afecta 8 filas de 2018 (ya anuladas en armonización) y 3 de 2022. Se aplica en `R/13_calidad_produccion.R`, antes de la validación de `PRODUCCION_KG`. v1.2.1: la regla vive solo en R/13 (R-A); se eliminó la copia de sql/04 (solo 2018). Afecta 8 filas de 2018 y 3 de 2022 en 2015–2023; los datasets finales no cambian. |
 | 26 | `PRODUCCION_KG` | Cultivo | `(P219_CANT_1 + P219_CANT_2/1000) × P219_EQUIV_KG` | kg ≥ 0. **Se eliminan** los topes `EQUIV > 1000`, `CANT_1 ≥ 9,999,999` y `CANT_2 ≥ 999` (no son centinelas). **Validación (v1.2):** ver regla abajo. | `P219_EQUIV_KG` es el peso de **una unidad** de medida, no la producción. Recupera 8,151 cosechas válidas (alfalfa por cortes, forrajes). Incluye producción "cosechó/cosechará" (limitación). |
 | 27 | `P1001A_TOTAL` | UA | Gasto agrícola total, deflactado a soles constantes | S/ ≥ 0 | Excluye insumos de Cap. 200E. Deflactor: IPC Nacional INEI (P1). |
 | 28 | `P707_1` | UA | Directo | 1/2 | Uso de información de precios. Simultánea a la venta (riesgo de causalidad inversa). **Nunca en Ex-Ante.** |
@@ -158,6 +158,7 @@
 - **Hallazgo clave:** al ponderar, el salto 2022→2023 en superficie cosechada desaparece (mediana 0.100 → 0.100 ha). El salto no ponderado es efecto del nuevo muestreo por áreas, y los pesos INEI lo corrigen. **Todas las métricas descriptivas y de evaluación se reportan ponderadas.**
 - Desde 2023 los pesos tienen otra escala (mediana 63 → 14.5, con valores cercanos a 0). La normalización de pesos para entrenar queda **PENDIENTE** (Sección 10).
 - **`UPM_GRUPO` (v1.2):** `UPM_GRUPO` = marco + `UPM` (marco = `CONGLOMERADO` en 2015–2022, `NSEGM` en 2023–2025). Se crea en el paso 5 (partición) y es el grupo para la validación cruzada. Motivo: 3,930 códigos de `UPM` se repiten entre ambos marcos con numeraciones independientes (verificado en 4.4). Para el bootstrap del test 2025 no hace falta (todo es `NSEGM`).
+- **Auditoría de calidad (v1.2.1):** las tablas de cascada de población y de % de NA incluyen 2024–2025; solo cuentan filas y NA de predictoras, nunca el objetivo ni datos de ajuste del modelo. No es análisis previo al modelado.
 
 ---
 
@@ -189,7 +190,7 @@
 | 9 | Ingestar `MODULO_ORIGEN` y hacer explícito el filtro `CAP200AB` | `R/01`, `R/02` | Hoy depende de `P219_EQUIV_KG` |
 | 10 | Normalizar `UA` (sin ceros a la izquierda) en todas las llaves | `R/01` | Riesgo latente en 2021 |
 | 11 | Edad del titular `15–100` | `R/02` | 334 filas anuladas |
-| 12 | NA en las filas con `P217 > 10 × P104` (v1.2: **todos los años**; 8 filas de 2018 y 3 de 2022) | `R/02`, `R/13` | Error de unidad del INEI |
+| 12 | NA en las filas con `P217 > 10 × P104` (v1.2: **todos los años**; 8 filas de 2018 y 3 de 2022) | `R/13` | Error de unidad del INEI |
 | 13 | Construir `ORIENTACION_MERCADO` incluyendo `P220_1_CANT_2` | `R/02` | 2 filas en 2016 |
 | 14 | Quitar el filtro de universo basado en `P219_EQUIV_KG` | `R/02` | Reemplazado por F4 y F5 |
 | 15 | Corregir el diccionario del estudio (`P208`, `P219_EQUIV_KG`, `P204_TIPO`) | `docs/` | Definiciones erróneas |
@@ -234,3 +235,4 @@
 | 1.1.1 | 2026-12-02 | Corrección de redacción (sin cambio de decisiones): `C09` en 2015–2022 usa `P1206_SUP_1/2` y `P1202_EQUIV_1/2` (no `P1206`); `P1206` desde 2023 es maquinaria; `P1202_*` desde 2023 es otro bloque. Actualizados §2.2, §5 y corrección #7. Verificado en `INFORME_DIAGNOSTICO_C09.md`. |
 | 1.1.2 | 2026-12-05 | Aprobadas las decisiones del 4.3-A: R1 `C09` nulo se conserva (§2.2); R2 duplicados de `CAP200E` (var. 9–11); R3 F4 exige `P208`/`P212` en 2015–2024; R4 filas idénticas se conservan (§2.1); R5 regla `10 × P104` solo 2018 (var. 25); R6 `P214` (var. 8); R7 `P101 > 89` → NA (var. 22); R8 F2/F3 antes de agregar (§2.1); R10 `PESO > 0` (§6). R1 y R4 sujetas a verificación en 4.3-B. Cifras corregidas: 8,151 (antes 8,551) y 15,247 filas (antes 15,245). |
 | 1.2 | 2026-12-06 | Cierre de P2: regla de `PRODUCCION_KG` (≥ 20 × mediana del cultivo o > 1,000,000 kg/ha; medianas solo 2015–2023). Regla `P217 > 10 × P104` extendida a todos los años (reemplaza la regla solo-2018; corrección #12). `UPM_GRUPO` (§6). Confirmadas R1 y R4 en 4.3-B (se quita "sujeto a verificación"). Rutas de informes movidas a `diagnosticos/`. Limitaciones 10–13 (§9). Universo tras F6: 1,218,953 filas, 272,494 UA. |
+| 1.2.1 | 2026-12-07 | Regla 10×P104 solo en R/13 (se quita la copia de sql/04); aclaración de auditoría de calidad con 2024–2025 (§6). |
