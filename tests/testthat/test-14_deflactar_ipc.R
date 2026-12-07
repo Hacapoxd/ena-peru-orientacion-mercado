@@ -1,5 +1,5 @@
 # Pruebas unitarias Paso 4.6 (R/14_deflactar_ipc.R y config/ipc_peru_2015_2025.csv)
-# Referencias: DEC v1.2.2 (§4.2-#27, §10-P1)
+# Referencias: DEC v1.2.2 (§4.2-#27, §7, §10-P1)
 source(here::here("R", "utils_io.R"))
 source(here::here("R", "14_deflactar_ipc.R"))
 
@@ -32,7 +32,7 @@ testthat::test_that("leer_ipc valida config/ipc_peru_2015_2025.csv oficial y rec
   testthat::expect_error(leer_ipc(ruta = cfg$rutas$ipc_csv, anios_req = c(2015L, 2030L)))
 })
 
-testthat::test_that("deflactar_p1001a_parquet deflacta exacto, preserva columnas y maneja NA/0", {
+testthat::test_that("deflactar_p1001a_parquet y resumen Train-only (anti-fuga DEC §7)", {
   tmp_dir <- withr::local_tempdir()
   cfg_tmp <- list(duckdb = list(memory_limit = "512MB", threads = 1L))
 
@@ -51,9 +51,9 @@ testthat::test_that("deflactar_p1001a_parquet deflacta exacto, preserva columnas
     ruta_parquet = pq_in,
     ruta_ipc = "config/ipc_peru_2015_2025.csv",
     ruta_salida = pq_out,
-    ruta_resumen = csv_res,
     cfg = cfg_tmp
   )
+  testthat::expect_equal(res$n_filas, 5L)
   df_out <- leer_parquet_duckdb(pq_out, cfg = cfg_tmp)
   ipc <- leer_ipc()
 
@@ -63,14 +63,19 @@ testthat::test_that("deflactar_p1001a_parquet deflacta exacto, preserva columnas
   cols_intactas <- setdiff(names(df_in), "P1001A_TOTAL")
   testthat::expect_equal(df_out[, cols_intactas], df_in[, cols_intactas])
 
-  # Exactitud matemática de la deflactación
+  # Exactitud matemática de la deflactación (incl. 2025 en parquet, 0 y NA)
   defs <- ipc$deflactor_base_dic2021[match(df_in$ANIO, ipc$ANIO)]
   esperado <- df_in$P1001A_TOTAL / defs
   testthat::expect_equal(df_out$P1001A_TOTAL[1:4], esperado[1:4], tolerance = 1e-9)
   testthat::expect_equal(df_out$P1001A_TOTAL[4L], 0)
   testthat::expect_true(is.na(df_out$P1001A_TOTAL[5L]))
-  testthat::expect_true(file.exists(csv_res))
-  testthat::expect_equal(nrow(res$resumen), 5L)
+
+  # Exportación autónoma del resumen: ANTI-FUGA (solo ANIO <= 2023; excluye 2025)
+  ruta_csv <- exportar_resumen_deflacion(pq_in, pq_out, ruta_out = csv_res, cfg = cfg_tmp)
+  testthat::expect_true(file.exists(ruta_csv))
+  res_df <- utils::read.csv(ruta_csv, stringsAsFactors = FALSE)
+  testthat::expect_identical(as.integer(res_df$ANIO), c(2015L, 2021L, 2022L, 2023L))
+  testthat::expect_true(all(res_df$ANIO <= 2023L))
 
   # Rechaza sobrescribir el mismo archivo de entrada
   testthat::expect_error(

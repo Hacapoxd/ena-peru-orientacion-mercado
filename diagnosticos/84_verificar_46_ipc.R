@@ -70,9 +70,10 @@ stopifnot(
   chk$max_err_abs < 1e-9
 )
 
-cat("\n=== 4.6.4 Tabla resumen nominal vs real (soles dic. 2021 = 100) ===\n")
+cat("\n=== 4.6.4 Tabla resumen nominal vs real (solo Train 2015-2023, anti-fuga DEC §7) ===\n")
 res_df <- utils::read.csv(csv_res, stringsAsFactors = FALSE)
 print(res_df, row.names = FALSE)
+stopifnot(nrow(res_df) == 8L, all(res_df$ANIO <= 2023L))
 
 cat("\n=== 4.6.5 lintr ===\n")
 lints <- c(lintr::lint_dir("R"), lintr::lint_dir("tests"), lintr::lint("_targets.R"))

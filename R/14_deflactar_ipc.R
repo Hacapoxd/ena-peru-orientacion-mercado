@@ -1,6 +1,6 @@
 # Etapa 14 (Paso 4.6): Deflactación de P1001A_TOTAL con IPC Nacional INEI (Base Dic. 2021 = 100)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md v1.2.2 (§4.2-#27, §10-P1)
-# ANTI-FUGA: base dic. 2021 = 100 (oficial INEI); nunca lee ni calcula nada sobre el objetivo.
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md v1.2.2 (§4.2-#27, §7, §10-P1)
+# ANTI-FUGA: base dic. 2021 = 100; resumen descriptivo solo con ANIO <= 2023; nunca lee el objetivo.
 
 # Lee y valida la serie oficial anual del IPC Nacional INEI (DEC v1.2.2 §4.2-#27, §10-P1)
 leer_ipc <- function(ruta = "config/ipc_peru_2015_2025.csv", anios_req = NULL,
@@ -48,21 +48,27 @@ leer_ipc <- function(ruta = "config/ipc_peru_2015_2025.csv", anios_req = NULL,
   ipc
 }
 
-interno_resumen_deflacion_14 <- function(con) {
-  tibble::as_tibble(DBI::dbGetQuery(con, paste(
-    "SELECT i.ANIO,",
-    "  CAST(COUNT(*) AS INTEGER) AS n_filas,",
-    "  MAX(m.deflactor_base_dic2021) AS deflactor_base_dic2021,",
-    "  ROUND(median(i.P1001A_TOTAL), 4) AS mediana_nominal,",
-    "  ROUND(median(o.P1001A_TOTAL), 4) AS mediana_real_dic2021,",
-    "  ROUND(AVG(i.P1001A_TOTAL), 4) AS media_nominal,",
-    "  ROUND(AVG(o.P1001A_TOTAL), 4) AS media_real_dic2021,",
-    "  ROUND(MAX(i.P1001A_TOTAL), 4) AS max_nominal,",
-    "  ROUND(MAX(o.P1001A_TOTAL), 4) AS max_real_dic2021",
-    "FROM v_in i",
-    "INNER JOIN v_out o ON i.ID_FILA_CULTIVO = o.ID_FILA_CULTIVO",
-    "INNER JOIN v_ipc m ON i.ANIO = m.ANIO",
-    "GROUP BY i.ANIO ORDER BY i.ANIO"
+# ANTI-FUGA (DEC §7): estadísticos descriptivos de P1001A_TOTAL únicamente en Train (ANIO <= 2023)
+interno_resumen_deflacion_14 <- function(con, anio_max_train = 2023L) {
+  checkmate::assert_int(anio_max_train, upper = 2023L)
+  tibble::as_tibble(DBI::dbGetQuery(con, sprintf(
+    paste(
+      "SELECT i.ANIO,",
+      "  CAST(COUNT(*) AS INTEGER) AS n_filas,",
+      "  MAX(m.deflactor_base_dic2021) AS deflactor_base_dic2021,",
+      "  ROUND(median(i.P1001A_TOTAL), 4) AS mediana_nominal,",
+      "  ROUND(median(o.P1001A_TOTAL), 4) AS mediana_real_dic2021,",
+      "  ROUND(AVG(i.P1001A_TOTAL), 4) AS media_nominal,",
+      "  ROUND(AVG(o.P1001A_TOTAL), 4) AS media_real_dic2021,",
+      "  ROUND(MAX(i.P1001A_TOTAL), 4) AS max_nominal,",
+      "  ROUND(MAX(o.P1001A_TOTAL), 4) AS max_real_dic2021",
+      "FROM v_in i",
+      "INNER JOIN v_out o ON i.ID_FILA_CULTIVO = o.ID_FILA_CULTIVO",
+      "INNER JOIN v_ipc m ON i.ANIO = m.ANIO",
+      "WHERE i.ANIO <= %d",
+      "GROUP BY i.ANIO ORDER BY i.ANIO"
+    ),
+    as.integer(anio_max_train)
   )))
 }
 
@@ -71,13 +77,11 @@ deflactar_p1001a_parquet <- function(ruta_parquet,
                                      ruta_ipc = "config/ipc_peru_2015_2025.csv",
                                      ruta_salida =
                                        "data/processed/ena_dataset_modelo_deflactado.parquet",
-                                     ruta_resumen = NULL,
                                      cfg = NULL,
                                      raiz = here::here()) {
   checkmate::assert_string(ruta_parquet, min.chars = 1L)
   checkmate::assert_string(ruta_ipc, min.chars = 1L)
   checkmate::assert_string(ruta_salida, min.chars = 1L)
-  checkmate::assert_string(ruta_resumen, min.chars = 1L, null.ok = TRUE)
 
   if (is.null(cfg)) cfg <- leer_config(raiz = raiz)
   ruta_in_abs <- ruta_proyecto(ruta_parquet, raiz = raiz)
@@ -130,12 +134,48 @@ deflactar_p1001a_parquet <- function(ruta_parquet,
          call. = FALSE)
   }
 
-  resumen <- interno_resumen_deflacion_14(con)
-  if (!is.null(ruta_resumen)) {
-    dest_r <- ruta_proyecto(ruta_resumen, raiz = raiz)
-    asegurar_directorio(dirname(dest_r))
-    utils::write.csv(resumen, dest_r, row.names = FALSE)
+  logger::log_info("Etapa 14 OK (IPC dic 2021=100): filas={n_out}")
+  list(ruta_salida = ruta_out_abs, n_filas = n_out)
+}
+
+# Exporta tabla resumen nominal vs real solo en Train (<= 2023) de forma autónoma (DEC §7)
+exportar_resumen_deflacion <- function(ruta_parquet_nominal,
+                                       ruta_parquet_deflactado,
+                                       ruta_ipc = "config/ipc_peru_2015_2025.csv",
+                                       ruta_out = NULL,
+                                       cfg = NULL,
+                                       raiz = here::here()) {
+  checkmate::assert_string(ruta_parquet_nominal, min.chars = 1L)
+  checkmate::assert_string(ruta_parquet_deflactado, min.chars = 1L)
+  checkmate::assert_string(ruta_ipc, min.chars = 1L)
+  checkmate::assert_string(ruta_out, min.chars = 1L, null.ok = TRUE)
+
+  if (is.null(cfg)) cfg <- leer_config(raiz = raiz)
+  anio_max <- if (!is.null(cfg$particion$principal$train)) {
+    max(as.integer(unlist(cfg$particion$principal$train)))
+  } else {
+    2023L
   }
-  logger::log_info("Etapa 14 OK (IPC dic 2021=100): filas={n_out}, anios={nrow(resumen)}")
-  list(ruta_salida = ruta_out_abs, n_filas = n_out, resumen = resumen)
+  checkmate::assert_int(anio_max, upper = 2023L)
+
+  ipc_df <- leer_ipc(ruta = ruta_ipc, raiz = raiz)
+  con <- interno_duckdb_memoria(cfg)
+  on.exit(cerrar_duckdb(con), add = TRUE)
+  crear_vista_parquet(con, "v_in", ruta_proyecto(ruta_parquet_nominal, raiz = raiz))
+  crear_vista_parquet(con, "v_out", ruta_proyecto(ruta_parquet_deflactado, raiz = raiz))
+  duckdb::duckdb_register(
+    con, "v_ipc", as.data.frame(ipc_df[, c("ANIO", "deflactor_base_dic2021")]), overwrite = TRUE
+  )
+  on.exit(duckdb::duckdb_unregister(con, "v_ipc"), add = TRUE)
+
+  resumen <- interno_resumen_deflacion_14(con, anio_max_train = anio_max)
+  dest <- if (is.null(ruta_out)) {
+    ruta_resultados("14_deflactar", "tablas", "resumen_deflacion_p1001a.csv", raiz = raiz)
+  } else {
+    d <- ruta_proyecto(ruta_out, raiz = raiz)
+    asegurar_directorio(dirname(d))
+    d
+  }
+  utils::write.csv(resumen, dest, row.names = FALSE)
+  dest
 }

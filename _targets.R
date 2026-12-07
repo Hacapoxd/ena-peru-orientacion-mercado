@@ -189,7 +189,6 @@ list(
         ruta_parquet = dataset_modelo_final,
         ruta_ipc = arch_ipc,
         ruta_salida = "data/processed/ena_dataset_modelo_deflactado.parquet",
-        ruta_resumen = ruta_resultados("14_deflactar", "tablas", "resumen_deflacion_p1001a.csv"),
         cfg = cfg
       )
       res$ruta_salida
@@ -200,8 +199,13 @@ list(
   tar_target(
     tabla_resumen_deflacion,
     {
-      invisible(dataset_modelo_deflactado)
-      ruta_resultados("14_deflactar", "tablas", "resumen_deflacion_p1001a.csv", crear = FALSE)
+      cfg <- leer_config(ruta = arch_config)
+      exportar_resumen_deflacion(
+        ruta_parquet_nominal = dataset_modelo_final,
+        ruta_parquet_deflactado = dataset_modelo_deflactado,
+        ruta_ipc = arch_ipc,
+        cfg = cfg
+      )
     },
     format = "file"
   )
