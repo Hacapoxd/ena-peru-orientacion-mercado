@@ -1,6 +1,6 @@
 # Pipeline reproducible ENA Perú 2015-2025 (targets)
 # Conecta ingesta (ena_v2.duckdb) con armonización (ena_armonizado.duckdb) y diccionario (CORR-15)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.1.2), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 library(targets)
 

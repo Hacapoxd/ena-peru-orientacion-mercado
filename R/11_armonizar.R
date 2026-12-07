@@ -1,6 +1,6 @@
 # Armonización 4.3-B/C/D: orquestador en base separada (ena_armonizado.duckdb)
 # Adjunta ena_v2.duckdb en READ_ONLY; único escritor de ena_armonizado.duckdb = "11_armonizar"
-# Referencias: DEC v1.1.2 (§2.1, §2.2, §3, §4.1, §4.2, §6, §8), CONTEXTO §7.1
+# Referencias: DEC v1.2 (§2.1, §2.2, §3, §4.1, §4.2, §6, §8), CONTEXTO §7.1
 # Correcciones: CORR-02..14 (sin aplicar F5/F6; sin exportar parquet intermedios)
 
 # Materializa las 5 tablas armonizadas en la base de destino (ena_armonizado.duckdb)
@@ -61,7 +61,7 @@ exportar_salidas_armonizacion <- function(conflictos, contrastes, aud_43c,
     validacion_conflictos_ua.csv = conflictos,
     contraste_c09_por_anio.csv = contrastes$c09_por_anio,
     contraste_corr04_2015.csv = contrastes$corr04_2015,
-    contraste_corr12_p217.csv = contrastes$corr12_por_anio,
+    contraste_p217_por_anio.csv = contrastes$p217_por_anio,
     auditoria_p219_por_anio.csv = aud_43c$p219_por_anio,
     auditoria_insumos_por_anio.csv = aud_43c$insumos_por_anio
   )

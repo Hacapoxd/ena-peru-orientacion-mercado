@@ -1,5 +1,5 @@
 # Pruebas unitarias de R/11_armonizar.R y sql/01-04 (datos sintéticos en tempdir)
-# Cubre explícitamente: CORR-04, CORR-05, CORR-07, CORR-08, CORR-10, CORR-12 y R8/R4/R7
+# Cubre explícitamente: CORR-04, CORR-05, CORR-07, CORR-08, CORR-10 y R8/R4/R7
 source(here::here("R", "utils_io.R"))
 source(here::here("R", "utils_validacion.R"))
 source(here::here("R", "utils_armonizacion.R"))
@@ -148,7 +148,7 @@ testthat::test_that("CORR-10 y R8: normaliza UA sin ceros y filtra RESFIN=1/CODI
   testthat::expect_true(is.na(out$ua$P101))
 })
 
-testthat::test_that("CORR-12, R4 y R7: 10xP104 solo en 2018, conserva duplicados y P101>89->NA", {
+testthat::test_that("R4 y R7: sql/04 no anula 10xP104 en 2018, conserva dup., <0.0001 y P101", {
   tmp_dir <- withr::local_tempdir()
   f18_big <- fila_base_ena(
     ANIO = 2018L, P101 = NA_character_, P103 = NA_character_, P1201 = "1",
@@ -174,8 +174,9 @@ testthat::test_that("CORR-12, R4 y R7: 10xP104 solo en 2018, conserva duplicados
   c22 <- out$cult[out$cult$ANIO == 2022L, ]
 
   testthat::expect_equal(nrow(out$cult), 4L)
-  testthat::expect_true(all(is.na(c18$P217_SUP_ha)))
-  testthat::expect_equal(sum(c18$flag_p217_corr12), 1L)
+  testthat::expect_false("flag_p217_corr12" %in% names(c18))
+  testthat::expect_equal(sum(!is.na(c18$P217_SUP_ha)), 1L)
+  testthat::expect_equal(c18$P217_SUP_ha[!is.na(c18$P217_SUP_ha)], 1000, tolerance = 1e-9)
   testthat::expect_equal(sum(c18$flag_p217_lt_00001), 1L)
   testthat::expect_equal(nrow(c22), 2L)
   testthat::expect_equal(c22$P217_SUP_ha, c(1.0, 1.0), tolerance = 1e-9)

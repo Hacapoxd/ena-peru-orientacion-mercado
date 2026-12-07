@@ -1,5 +1,5 @@
 # Etapa 13 (Paso 4.5): Reglas de calidad de P217_SUP_ha (R-A) y PRODUCCION_KG (R-B)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md v1.2 (§4.2-#25, §4.2-#26, §8-#12, §10-P2)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md v1.2 (§4.2-#25, §4.2-#26, CORR-12, §10-P2)
 # ANTI-FUGA: medianas solo con ANIO <= 2023; nunca lee ni calcula nada sobre la variable objetivo.
 
 leer_calidad <- function(ruta = "config/calidad.yml", raiz = here::here()) {
@@ -133,10 +133,7 @@ aplicar_reglas_calidad <- function(ruta_parquet, medianas, cal, ruta_salida = NU
   con <- interno_duckdb_memoria(cfg)
   on.exit(cerrar_duckdb(con), add = TRUE)
 
-  DBI::dbExecute(con, sprintf(
-    "CREATE TEMP VIEW v_in AS SELECT * FROM read_parquet('%s')",
-    interno_escapar_sql(ruta_parquet)
-  ))
+  crear_vista_parquet(con, "v_in", ruta_parquet)
   duckdb::duckdb_register(con, "v_med", as.data.frame(med_df), overwrite = TRUE)
   on.exit(duckdb::duckdb_unregister(con, "v_med"), add = TRUE)
 
@@ -190,22 +187,14 @@ aplicar_reglas_calidad <- function(ruta_parquet, medianas, cal, ruta_salida = NU
     cols_in <- DBI::dbListFields(con, "v_in")
     n_in <- as.integer(DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM v_in")$n[[1L]])
     ruta_out_abs <- ruta_proyecto(ruta_salida, raiz = raiz)
-    asegurar_directorio(dirname(ruta_out_abs))
     # SELECT * REPLACE preserva todas las demás columnas, tipos y orden sin tocar el objetivo
-    DBI::dbExecute(con, sprintf(
-      paste(
-        "COPY (",
-        "  SELECT p.* REPLACE (c.p217_new AS P217_SUP_ha, c.prod_new AS PRODUCCION_KG)",
-        "  FROM v_in p INNER JOIN v_corr c ON p.ID_FILA_CULTIVO = c.ID_FILA_CULTIVO",
-        "  ORDER BY p.ID_FILA_CULTIVO",
-        ") TO '%s' (FORMAT PARQUET, COMPRESSION 'ZSTD')"
-      ),
-      interno_escapar_sql(ruta_out_abs)
-    ))
-    DBI::dbExecute(con, sprintf(
-      "CREATE TEMP VIEW v_out AS SELECT * FROM read_parquet('%s')",
-      interno_escapar_sql(ruta_out_abs)
-    ))
+    consulta_out <- paste(
+      "SELECT p.* REPLACE (c.p217_new AS P217_SUP_ha, c.prod_new AS PRODUCCION_KG)",
+      "FROM v_in p INNER JOIN v_corr c ON p.ID_FILA_CULTIVO = c.ID_FILA_CULTIVO",
+      "ORDER BY p.ID_FILA_CULTIVO"
+    )
+    copiar_a_parquet(con, consulta_out, ruta_out_abs)
+    crear_vista_parquet(con, "v_out", ruta_out_abs)
     cols_out <- DBI::dbListFields(con, "v_out")
     n_out <- as.integer(DBI::dbGetQuery(con, "SELECT COUNT(*) AS n FROM v_out")$n[[1L]])
     if (!identical(cols_in, cols_out) || !identical(n_in, n_out)) {

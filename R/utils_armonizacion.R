@@ -1,6 +1,6 @@
 # Utilidades SQL, auditoría y validación de la armonización (Pasos 4.3-B y 4.3-C)
 # Solo define funciones (sin ejecución al hacer source).
-# Referencias: DEC v1.1.2 (§2.1, §2.2, §3, §4.1, §4.2, §6, §8)
+# Referencias: DEC v1.2 (§2.1, §2.2, §3, §4.1, §4.2, §6, §8)
 
 sql_join_llave_ua <- function(a, b) {
   cols <- c("ANIO", "CCDD", "CCPP", "CCDI", "UPM", "ID_UA", "UA")
@@ -124,10 +124,9 @@ auditar_correcciones_43b <- function(con) {
     ),
     sql_join_llave_ua("c", "s"), sql_join_llave_ua("c", "l")
   )))
-  corr12 <- tibble::as_tibble(DBI::dbGetQuery(con, paste(
+  p217_anio <- tibble::as_tibble(DBI::dbGetQuery(con, paste(
     "SELECT ANIO, COUNT(*) AS n_filas_cultivo,",
     "  SUM(CASE WHEN flag_p217_lt_00001 THEN 1 ELSE 0 END) AS filas_p217_lt_00001,",
-    "  SUM(CASE WHEN flag_p217_corr12 THEN 1 ELSE 0 END) AS filas_p217_corr12,",
     "  SUM(CASE WHEN P217_SUP_ha IS NULL THEN 1 ELSE 0 END) AS filas_p217_na",
     "FROM v_superficie_cultivo GROUP BY ANIO ORDER BY ANIO"
   )))
@@ -135,7 +134,7 @@ auditar_correcciones_43b <- function(con) {
     c09_por_anio = c09_anio,
     corr04_2015 = corr04_2015,
     corr05_p1215a1_ausente = !("P1215A_1" %in% DBI::dbListFields(con, "ena_raw")),
-    corr12_por_anio = corr12
+    p217_por_anio = p217_anio
   )
 }
 

@@ -1,6 +1,6 @@
 # Etapa 12 (Paso 4.4): Población de estudio (F1-F6) y dataset del modelo
 # Lee data/processed/ena_armonizado.duckdb en read_only = TRUE; nunca escribe en DuckDB.
-# Referencias: DEC v1.1.2 (§2.1, §2.2, §3-§6), CONTEXTO §7.1; CORR-01, CORR-09, CORR-14
+# Referencias: DEC v1.2 (§2.1, §2.2, §3-§6), CONTEXTO §7.1; CORR-01, CORR-09, CORR-14
 # ANTI-FUGA: nunca calcula distribución, media ni conteos por clase del objetivo en 2024-2025.
 
 interno_detectar_prohibidas <- function(cols, prohib_exactas, prohib_regex) {
@@ -32,10 +32,7 @@ interno_resolver_csv_12 <- function(ruta_out, archivo, raiz) {
 interno_abrir_vista_parquet <- function(ruta_parquet, cfg) {
   checkmate::assert_file_exists(ruta_parquet, access = "r")
   con <- interno_duckdb_memoria(cfg)
-  DBI::dbExecute(con, sprintf(
-    "CREATE TEMP VIEW v_modelo AS SELECT * FROM read_parquet('%s')",
-    interno_escapar_sql(ruta_parquet)
-  ))
+  crear_vista_parquet(con, "v_modelo", ruta_parquet)
   con
 }
 
@@ -274,14 +271,10 @@ construir_dataset_modelo <- function(cfg = NULL, vars_cfg = NULL, ruta_db_armoni
     collapse = ", "
   )
   qid <- as.character(DBI::dbQuoteIdentifier(con, ctx$espec$id_fila))
-  asegurar_directorio(dirname(ruta_pq))
-  DBI::dbExecute(con, sprintf(
-    paste(
-      "COPY (SELECT %s FROM cultivo_armonizado WHERE %s ORDER BY %s)",
-      "TO '%s' (FORMAT PARQUET, COMPRESSION 'ZSTD')"
-    ),
-    sel_cols, wf, qid, interno_escapar_sql(ruta_pq)
-  ))
+  consulta_pq <- sprintf(
+    "SELECT %s FROM cultivo_armonizado WHERE %s ORDER BY %s", sel_cols, wf, qid
+  )
+  copiar_a_parquet(con, consulta_pq, ruta_pq)
 
   res_val <- if (validar) {
     validar_dataset_pointblank(ruta_pq, ctx$cfg, ctx$vars_cfg, ctx$espec, ruta_html = NULL)

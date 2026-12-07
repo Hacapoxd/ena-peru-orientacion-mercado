@@ -122,3 +122,57 @@ testthat::test_that("F2.5(c,d,e,h): cultivo n<50 (solo tope), anti-fuga 2024 y o
   testthat::expect_true(is.na(df_out$P217_SUP_ha[df_out$ID_FILA_CULTIVO == 300L]))
   testthat::expect_equal(df_out$PRODUCCION_KG[df_out$ID_FILA_CULTIVO == 300L], 500000)
 })
+
+testthat::test_that("Anti-fuga (DEC v1.2.1 §4.2-#26): leer_calidad rechaza 2024 y acepta 2023", {
+  tmp_dir <- withr::local_tempdir()
+  escribir_cal <- function(anio_max, nombre) {
+    ruta <- file.path(tmp_dir, nombre)
+    txt <- c(
+      "reglas:",
+      "  k_p217_p104: 10",
+      "  k_mediana: 20",
+      "  tope_rend_kg_ha: 1000000",
+      "  n_min_cultivo: 50",
+      sprintf("  anio_max_referencia: %d", as.integer(anio_max)),
+      "rutas:",
+      '  parquet_entrada: "data/processed/ena_dataset_modelo.parquet"',
+      '  parquet_salida: "data/processed/ena_dataset_modelo_final.parquet"',
+      '  medianas_csv: "results/13_calidad/tablas/medianas_rendimiento_cultivo.csv"',
+      '  conteos_csv: "results/13_calidad/tablas/conteos_reglas_por_anio.csv"'
+    )
+    writeLines(txt, ruta)
+    ruta
+  }
+  ruta_2024 <- escribir_cal(2024L, "cal_2024.yml")
+  ruta_2023 <- escribir_cal(2023L, "cal_2023.yml")
+
+  testthat::expect_error(leer_calidad(ruta = ruta_2024))
+  cal_ok <- leer_calidad(ruta = ruta_2023)
+  testthat::expect_equal(cal_ok$reglas$anio_max_referencia, 2023L)
+})
+
+testthat::test_that("CORR-12 (DEC v1.2.1): R-A anula P217 > 10 x P104 en todos los anios (2018)", {
+  tmp_dir <- withr::local_tempdir()
+  cal <- leer_calidad()
+  cfg <- list(duckdb = list(memory_limit = "512MB", threads = 1L))
+
+  f18_gt <- mk_filas_13(1L, anio = 2018L, p104 = 0.1, p217 = 2.0, prod = 500, id_ini = 1L)
+  f18_ok <- mk_filas_13(1L, anio = 2018L, p104 = 1.0, p217 = 10.0, prod = 500, id_ini = 2L)
+  f22_gt <- mk_filas_13(1L, anio = 2022L, p104 = 0.5, p217 = 6.0, prod = 500, id_ini = 3L)
+  f24_gt <- mk_filas_13(1L, anio = 2024L, p104 = 0.2, p217 = 3.0, prod = 500, id_ini = 4L)
+  df_in <- rbind(f18_gt, f18_ok, f22_gt, f24_gt)
+  pq_in <- mk_parquet_sintetico_13(df_in, tmp_dir, "in_corr12.parquet")
+
+  med_vacia <- tibble::tibble(P204_COD = character(0), mediana = numeric(0))
+  pq_out <- file.path(tmp_dir, "out_corr12.parquet")
+  res <- aplicar_reglas_calidad(pq_in, med_vacia, cal, ruta_salida = pq_out, cfg = cfg)
+  df_out <- leer_parquet_duckdb(pq_out, cfg = cfg)
+
+  testthat::expect_true(is.na(df_out$P217_SUP_ha[df_out$ID_FILA_CULTIVO == 1L]))
+  testthat::expect_equal(df_out$P217_SUP_ha[df_out$ID_FILA_CULTIVO == 2L], 10.0)
+  testthat::expect_true(is.na(df_out$P217_SUP_ha[df_out$ID_FILA_CULTIVO == 3L]))
+  testthat::expect_true(is.na(df_out$P217_SUP_ha[df_out$ID_FILA_CULTIVO == 4L]))
+  testthat::expect_equal(res$conteos$n_ra_p217[res$conteos$ANIO == 2018L], 1L)
+  testthat::expect_equal(res$conteos$n_ra_p217[res$conteos$ANIO == 2022L], 1L)
+  testthat::expect_equal(res$conteos$n_ra_p217[res$conteos$ANIO == 2024L], 1L)
+})

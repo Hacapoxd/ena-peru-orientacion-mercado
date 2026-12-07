@@ -1,5 +1,5 @@
 # Utilidades de entrada/salida, configuración, rutas y DuckDB/Parquet (sin arrow)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.1) y docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2) y docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 # --- Helpers internos --------------------------------------------------------
 
@@ -279,4 +279,22 @@ generar_diccionario_variables <- function(vars_cfg = NULL, ruta_out = NULL, raiz
     utils::write.csv(dic, ruta_abs, row.names = FALSE)
   }
   dic
+}
+# Helpers Parquet vía DuckDB (sin arrow; DEC §1, CONTEXTO §7.1)
+crear_vista_parquet <- function(con, nombre, ruta) {
+  checkmate::assert_true(DBI::dbIsValid(con))
+  checkmate::assert_string(nombre, min.chars = 1L)
+  checkmate::assert_file_exists(ruta, access = "r")
+  f <- "CREATE TEMP VIEW %s AS SELECT * FROM read_parquet('%s')"
+  DBI::dbExecute(con, sprintf(f, DBI::dbQuoteIdentifier(con, nombre), interno_escapar_sql(ruta)))
+}
+copiar_a_parquet <- function(con, consulta, ruta, compresion = "ZSTD") {
+  checkmate::assert_true(DBI::dbIsValid(con))
+  checkmate::assert_string(consulta, min.chars = 1L)
+  checkmate::assert_string(ruta, min.chars = 1L)
+  checkmate::assert_choice(compresion, c("ZSTD", "SNAPPY", "GZIP", "UNCOMPRESSED"))
+  asegurar_directorio(dirname(ruta))
+  DBI::dbExecute(con, sprintf("COPY (%s) TO '%s' (FORMAT PARQUET, COMPRESSION '%s')",
+                              consulta, interno_escapar_sql(ruta), compresion))
+  invisible(as.character(fs::path_norm(ruta)))
 }

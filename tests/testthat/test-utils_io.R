@@ -135,3 +135,34 @@ testthat::test_that("escribir_parquet_duckdb y leer_parquet_duckdb operan sin ar
   testthat::expect_equal(nrow(datos_sub), 2L)
   testthat::expect_false("arrow" %in% loadedNamespaces())
 })
+
+testthat::test_that("copiar_a_parquet y crear_vista_parquet (ida/vuelta y comilla simple)", {
+  tmp_dir <- withr::local_tempdir()
+  cfg_tmp <- list(duckdb = list(memory_limit = "512MB", threads = 1L))
+  con <- interno_duckdb_memoria(cfg_tmp)
+  on.exit(cerrar_duckdb(con), add = TRUE)
+
+  df_src <- tibble::tibble(id = 1:3, cod = c("A", "B", "C"), val = c(1.5, NA_real_, 3.25))
+  duckdb::duckdb_register(con, "t_src", as.data.frame(df_src), overwrite = TRUE)
+  on.exit(duckdb::duckdb_unregister(con, "t_src"), add = TRUE)
+
+  # Ida y vuelta estándar
+  pq_std <- file.path(tmp_dir, "sub", "datos.parquet")
+  out_std <- copiar_a_parquet(con, "SELECT * FROM t_src ORDER BY id", pq_std)
+  testthat::expect_true(file.exists(out_std))
+  crear_vista_parquet(con, "v_std", out_std)
+  leido_std <- tibble::as_tibble(DBI::dbGetQuery(con, "SELECT * FROM v_std ORDER BY id"))
+  testthat::expect_equal(leido_std, df_src)
+
+  # Ruta con comilla simple (escape SQL)
+  pq_quote <- file.path(tmp_dir, "dir'comilla", "archivo'ena.parquet")
+  out_quote <- copiar_a_parquet(con, "SELECT * FROM t_src ORDER BY id", pq_quote)
+  testthat::expect_true(file.exists(out_quote))
+  crear_vista_parquet(con, "v_quote", out_quote)
+  leido_quote <- tibble::as_tibble(DBI::dbGetQuery(con, "SELECT * FROM v_quote ORDER BY id"))
+  testthat::expect_equal(leido_quote, df_src)
+
+  # Validaciones checkmate
+  testthat::expect_error(crear_vista_parquet(con, "v_bad", file.path(tmp_dir, "no_existe.parquet")))
+  testthat::expect_error(copiar_a_parquet(con, "SELECT 1", pq_std, compresion = "INVALIDA"))
+})
