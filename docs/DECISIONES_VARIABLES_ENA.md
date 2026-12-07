@@ -3,7 +3,7 @@
 | Campo | Detalle |
 |---|---|
 | **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
-| **Versión** | 1.2.2 — 2026-12-07 |
+| **Versión** | 1.2.3 — 2026-12-07 |
 | **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
 | **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
 | **Evidencia de respaldo** | Todos en `diagnosticos/`: `INFORME_REVISION_VARIABLES.md`, `INFORME_VERIFICACION_PIPELINE.md`, `INFORME_CUESTIONARIOS_FICHAS.md`, `INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md`, `INFORME_4_3A_PREARMONIZACION.md`, `INFORME_4_5_DIAG.md` y sus salidas en `diagnosticos/salidas/` |
@@ -172,6 +172,10 @@
 
 - **Análisis de sensibilidad obligatorio:** entrenar solo con 2023 (marco nuevo), validar con 2024 y testear con 2025. Si los resultados se parecen a los de la partición principal, el modelo es robusto al cambio de marco.
 - Ningún cálculo previo al modelado (EDA inferencial, preprocesamiento) puede usar datos de 2024 o 2025.
+- **Validación interna oficial (v1.2.3, Paso 5 `R/20_particion.R`):**
+  - **Rolling CV principal (dentro de Train):** 4 folds expansivos (`≤2018 → 2019`, `≤2019 → 2021`, `≤2021 → 2022`, `≤2022 → 2023`) sin purga de UPMs repetidas en el marco rotativo CENAGRO (solapamiento documentado: 79.2%, 99.1%, 30.3% y 0.0% en `fold_4_2023`). Dentro del entrenamiento de cada fold se define un sub-split interno **85% `fit` / 15% `early_stop` agrupado por `UPM_GRUPO`** (`semilla_global = 42`, cero fuga de UPM entre `fit` y `early_stop`).
+  - **Validación interna sensibilidad 2023:** **5-fold GroupKFold por `UPM_GRUPO`** dentro de 2023 (`6,955` segmentos, `semilla_global = 42`) sin tocar 2024.
+  - **Separación espacial verificada:** en el marco MIDAGRI (`2023–2025`), los `24,453` segmentos `NSEGM` son 100% disjuntos entre años (`2023∩2024 = 0`, `2023∩2025 = 0`, `2024∩2025 = 0`). En `R/20_particion.R` se conserva `PESO` oficial intacto para el EDA ponderado; el tratamiento de extremos/normalización de pesos para entrenar (`P3`) se define en la etapa de modelado.
 
 ---
 
@@ -237,3 +241,4 @@
 | 1.2 | 2026-12-06 | Cierre de P2: regla de `PRODUCCION_KG` (≥ 20 × mediana del cultivo o > 1,000,000 kg/ha; medianas solo 2015–2023). Regla `P217 > 10 × P104` extendida a todos los años (reemplaza la regla solo-2018; corrección #12). `UPM_GRUPO` (§6). Confirmadas R1 y R4 en 4.3-B (se quita "sujeto a verificación"). Rutas de informes movidas a `diagnosticos/`. Limitaciones 10–13 (§9). Universo tras F6: 1,218,953 filas, 272,494 UA. |
 | 1.2.1 | 2026-12-07 | Regla 10×P104 solo en R/13 (se quita la copia de sql/04); aclaración de auditoría de calidad con 2024–2025 (§6). |
 | 1.2.2 | 2026-12-07 | Cierre de P1 (Paso 4.6): deflactación de `P1001A_TOTAL` a soles constantes de dic. 2021 = 100 con promedio anual de 12 meses del IPC Nacional INEI (`config/ipc_peru_2015_2025.csv`, `R/14_deflactar_ipc.R`). |
+| 1.2.3 | 2026-12-07 | Paso 5 (`R/20_particion.R`): especificación oficial de Rolling CV (4 folds expansivos + sub-split 85/15 por `UPM_GRUPO`), 5-fold GroupKFold por `UPM_GRUPO` para sensibilidad 2023 y confirmación de 0 solapamiento espacial `NSEGM` entre 2023, 2024 y 2025 (§7). |
