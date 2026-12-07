@@ -3,7 +3,7 @@
 | Campo | Detalle |
 |---|---|
 | **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
-| **Versión** | 1.2.3 — 2026-12-07 |
+| **Versión** | 1.2.4 — 2026-12-07 |
 | **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
 | **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
 | **Evidencia de respaldo** | Todos en `diagnosticos/`: `INFORME_REVISION_VARIABLES.md`, `INFORME_VERIFICACION_PIPELINE.md`, `INFORME_CUESTIONARIOS_FICHAS.md`, `INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md`, `INFORME_4_3A_PREARMONIZACION.md`, `INFORME_4_5_DIAG.md` y sus salidas en `diagnosticos/salidas/` |
@@ -159,6 +159,7 @@
 - Desde 2023 los pesos tienen otra escala (mediana 63 → 14.5, con valores cercanos a 0). La normalización de pesos para entrenar queda **PENDIENTE** (Sección 10).
 - **`UPM_GRUPO` (v1.2):** `UPM_GRUPO` = marco + `UPM` (marco = `CONGLOMERADO` en 2015–2022, `NSEGM` en 2023–2025). Se crea en el paso 5 (partición) y es el grupo para la validación cruzada. Motivo: 3,930 códigos de `UPM` se repiten entre ambos marcos con numeraciones independientes (verificado en 4.4). Para el bootstrap del test 2025 no hace falta (todo es `NSEGM`).
 - **Auditoría de calidad (v1.2.1):** las tablas de cascada de población y de % de NA incluyen 2024–2025; solo cuentan filas y NA de predictoras, nunca el objetivo ni datos de ajuste del modelo. No es análisis previo al modelado.
+- **Diseño `survey` para EDA ponderado (v1.2.4, Paso 6 `R/30_eda.R` + `R/utils_viz.R`):** estrictamente sobre `ena_train.parquet` (`2015–2023`, 908,182 filas; nunca `2024–2025`). Se usa `survey::svydesign(ids = ~UPM_GRUPO, strata = ~ANIO, weights = ~PESO, nest = TRUE)`: 0 *lonely PSUs* (evita los 2 estratos con 1 sola UPM de Callao al cruzar `ANIO × CCDD`), coherente con la exclusión de `ESTRATO` (§5) y conservador en errores estándar. Se reporta el efecto de diseño aproximado de Kish por año (`1 + CV²(PESO)`) para documentar el incremento de varianza en 2023 (`SE = 0.0210` vs `0.0073–0.0086` en 2015–2022). Salidas oficiales: tablas en `results/30_eda/tablas/` (Tabla 1 ponderada de las 28 predictoras, serie temporal, geografía, top 15 cultivos, faltantes y correlación Spearman) y 5 figuras publicables (`PNG 300 dpi + PDF`) con paleta única en `R/utils_viz.R`.
 
 ---
 
@@ -242,3 +243,4 @@
 | 1.2.1 | 2026-12-07 | Regla 10×P104 solo en R/13 (se quita la copia de sql/04); aclaración de auditoría de calidad con 2024–2025 (§6). |
 | 1.2.2 | 2026-12-07 | Cierre de P1 (Paso 4.6): deflactación de `P1001A_TOTAL` a soles constantes de dic. 2021 = 100 con promedio anual de 12 meses del IPC Nacional INEI (`config/ipc_peru_2015_2025.csv`, `R/14_deflactar_ipc.R`). |
 | 1.2.3 | 2026-12-07 | Paso 5 (`R/20_particion.R`): especificación oficial de Rolling CV (4 folds expansivos + sub-split 85/15 por `UPM_GRUPO`), 5-fold GroupKFold por `UPM_GRUPO` para sensibilidad 2023 y confirmación de 0 solapamiento espacial `NSEGM` entre 2023, 2024 y 2025 (§7). |
+| 1.2.4 | 2026-12-07 | Paso 6 (`R/30_eda.R` + `R/utils_viz.R`): diseño `survey` oficial sobre Train (`ids = ~UPM_GRUPO, strata = ~ANIO, weights = ~PESO, nest = TRUE`, 0 lonely PSUs), tablas descriptivas ponderadas y pack completo de 5 figuras publicables PNG 300 dpi + PDF (§6). |
