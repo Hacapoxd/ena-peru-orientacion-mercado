@@ -3,7 +3,7 @@
 | Campo | Detalle |
 |---|---|
 | **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
-| **Versión** | 1.2.4 — 2026-12-07 |
+| **Versión** | 1.2.5 — 2026-12-07 |
 | **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
 | **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
 | **Evidencia de respaldo** | Todos en `diagnosticos/`: `INFORME_REVISION_VARIABLES.md`, `INFORME_VERIFICACION_PIPELINE.md`, `INFORME_CUESTIONARIOS_FICHAS.md`, `INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md`, `INFORME_4_3A_PREARMONIZACION.md`, `INFORME_4_5_DIAG.md` y sus salidas en `diagnosticos/salidas/` |
@@ -226,7 +226,7 @@
 |---|---|---|---|
 | P1 | Serie del deflactor para `P1001A_TOTAL` | **CERRADO en v1.2.2:** IPC Nacional INEI (Base Dic. 2021 = 100, promedio anual de 12 meses) en `config/ipc_peru_2015_2025.csv`; aplicado en `R/14_deflactar_ipc.R` | — |
 | P2 | Regla de validación de `PRODUCCION_KG` | **CERRADO en v1.2:** ver Sección 4.2 (regla de rendimiento y regla de `P217`) | — |
-| P3 | Normalización de pesos para entrenar | Pesos normalizados por año (suma igual por año) y revisión de extremos | Decidir en la etapa de modelado |
+| P3 | Normalización de pesos para entrenar | **CERRADO en v1.2.5 (Paso 7):** entrenamiento sin pesos (`W4_sin_peso`), evaluación siempre con `PESO` oficial intacto y recalibración logística ponderada (Platt scaling) + umbral óptimo F1 ajustados estrictamente en `Valid 2024`. Evidencia empírica en `diagnosticos/89_diag_7_pesos_p3.R`: en `2023` (`deff_kish = 16.84`), `W4_sin_peso` supera a `W1_crudo` (+0.0110 ROC-AUC, -0.0127 Log-Loss) y a `W3_norm_anio_p99` (+0.0070 ROC-AUC), además de ganar en todas las métricas del Rolling CV (`2015–2023`). | — |
 | P4 | Cuestionario definitivo 2018 | Descargar el definitivo (el disponible es la "I Prueba Piloto") | Opcional; solo para el anexo |
 
 ---
@@ -244,3 +244,4 @@
 | 1.2.2 | 2026-12-07 | Cierre de P1 (Paso 4.6): deflactación de `P1001A_TOTAL` a soles constantes de dic. 2021 = 100 con promedio anual de 12 meses del IPC Nacional INEI (`config/ipc_peru_2015_2025.csv`, `R/14_deflactar_ipc.R`). |
 | 1.2.3 | 2026-12-07 | Paso 5 (`R/20_particion.R`): especificación oficial de Rolling CV (4 folds expansivos + sub-split 85/15 por `UPM_GRUPO`), 5-fold GroupKFold por `UPM_GRUPO` para sensibilidad 2023 y confirmación de 0 solapamiento espacial `NSEGM` entre 2023, 2024 y 2025 (§7). |
 | 1.2.4 | 2026-12-07 | Paso 6 (`R/30_eda.R` + `R/utils_viz.R`): diseño `survey` oficial sobre Train (`ids = ~UPM_GRUPO, strata = ~ANIO, weights = ~PESO, nest = TRUE`, 0 lonely PSUs), tablas descriptivas ponderadas y pack completo de 5 figuras publicables PNG 300 dpi + PDF (§6). |
+| 1.2.5 | 2026-12-07 | Cierre de P3 y protocolo Paso 7 (`R/40_modelos.R`–`R/43_sensibilidad.R`): entrenamiento sin pesos (`W4_sin_peso`) con evaluación ponderada por `PESO` oficial y recalibración Platt + umbral F1 en `Valid 2024`; 3 familias (`LightGBM`, `XGBoost`, `ElasticNet`) × 2 escenarios (`ex_ante`, `completo`) + sensibilidad 2023; bootstrap UPM (`B = 1,000`, `semilla_global = 42`) en Test 2025; ejecución serial con `6` hilos (§10). |
