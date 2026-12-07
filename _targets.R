@@ -1,6 +1,6 @@
 # Pipeline reproducible ENA Perú 2015-2025 (targets)
 # Conecta ingesta (ena_v2.duckdb) con armonización (ena_armonizado.duckdb) y diccionario (CORR-15)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.3), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.4), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 library(targets)
 
@@ -20,7 +20,10 @@ tar_source(c(
   "R/12_poblacion.R",
   "R/13_calidad_produccion.R",
   "R/14_deflactar_ipc.R",
-  "R/20_particion.R"
+  "R/20_particion.R",
+  "R/utils_viz.R",
+  "R/30_eda.R",
+  "R/31_eda_figuras.R"
 ))
 
 cfg_ini <- leer_config()
@@ -248,6 +251,32 @@ list(
       exportar_resumen_particion(
         rutas_particion = particion_parquets,
         rutas_folds = folds_cv_parquets,
+        cfg = cfg
+      )
+    },
+    format = "file"
+  ),
+
+  # Etapa 30-31 (Paso 6): EDA ponderado con survey SOLO en Train (DEC v1.2.4 §6)
+  tar_target(
+    eda_tablas_train,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      generar_tablas_eda_train(
+        ruta_train = particion_parquets[[1L]],
+        cfg = cfg
+      )
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    eda_figuras_train,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      generar_figuras_eda_train(
+        ruta_train = particion_parquets[[1L]],
+        rutas_tablas = eda_tablas_train,
         cfg = cfg
       )
     },
