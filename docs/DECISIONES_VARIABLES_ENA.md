@@ -3,7 +3,7 @@
 | Campo | Detalle |
 |---|---|
 | **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
-| **Versión** | 1.2.1 — 2026-12-07 |
+| **Versión** | 1.2.2 — 2026-12-07 |
 | **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
 | **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
 | **Evidencia de respaldo** | Todos en `diagnosticos/`: `INFORME_REVISION_VARIABLES.md`, `INFORME_VERIFICACION_PIPELINE.md`, `INFORME_CUESTIONARIOS_FICHAS.md`, `INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md`, `INFORME_4_3A_PREARMONIZACION.md`, `INFORME_4_5_DIAG.md` y sus salidas en `diagnosticos/salidas/` |
@@ -119,7 +119,7 @@
 |---|---|---|---|---|---|
 | 25 | `P217_SUP_ha` | Cultivo | Oficial cuando existe (2016–2017, 2019, 2021–2025). **2015:** `(P217_SUP_1 + P217_SUP_2/1000) × EQUIV de P104` (**sin `P1202`**). **2018:** igual, pero con `EQUIV de P1202`. | ha; `< 0.0001` → NA. **Regla de coherencia (v1.2, todos los años):** NA si `P217_SUP_ha > 10 × P104_SUP_ha`. | Corrige el bug de 2015 (113 filas infladas hasta 10,000×). La regla `10 × P104` (antes solo 2018) se aplica ahora a **todos los años**; en la serie 2015–2023 afecta 8 filas de 2018 (ya anuladas en armonización) y 3 de 2022. Se aplica en `R/13_calidad_produccion.R`, antes de la validación de `PRODUCCION_KG`. v1.2.1: la regla vive solo en R/13 (R-A); se eliminó la copia de sql/04 (solo 2018). Afecta 8 filas de 2018 y 3 de 2022 en 2015–2023; los datasets finales no cambian. |
 | 26 | `PRODUCCION_KG` | Cultivo | `(P219_CANT_1 + P219_CANT_2/1000) × P219_EQUIV_KG` | kg ≥ 0. **Se eliminan** los topes `EQUIV > 1000`, `CANT_1 ≥ 9,999,999` y `CANT_2 ≥ 999` (no son centinelas). **Validación (v1.2):** ver regla abajo. | `P219_EQUIV_KG` es el peso de **una unidad** de medida, no la producción. Recupera 8,151 cosechas válidas (alfalfa por cortes, forrajes). Incluye producción "cosechó/cosechará" (limitación). |
-| 27 | `P1001A_TOTAL` | UA | Gasto agrícola total, deflactado a soles constantes | S/ ≥ 0 | Excluye insumos de Cap. 200E. Deflactor: IPC Nacional INEI (P1). |
+| 27 | `P1001A_TOTAL` | UA | Gasto agrícola total deflactado a soles constantes de **diciembre 2021 = 100**: `P1001A_TOTAL / (IPC_prom_anual(ANIO) / 100)` usando el **promedio anual de 12 meses** del IPC a Nivel Nacional del INEI (`config/ipc_peru_2015_2025.csv`). | S/ constantes dic. 2021 ≥ 0 | Excluye insumos de Cap. 200E. **Cierre P1 (v1.2.2):** aplicado en `R/14_deflactar_ipc.R` sobre `dataset_modelo_final`, sobrescribiendo `P1001A_TOTAL` sin alterar las demás 38 columnas. Fuente oficial: INEI cuadro `n02` (Base Dic. 2021 = 100, corte 2026-11). Base 2021 evita cualquier uso de 2024–2025 en el escalado. |
 | 28 | `P707_1` | UA | Directo | 1/2 | Uso de información de precios. Simultánea a la venta (riesgo de causalidad inversa). **Nunca en Ex-Ante.** |
 
 **Regla de validación de `PRODUCCION_KG` (v1.2, cierra P2):** se aplica después de la regla de coherencia de `P217_SUP_ha`.
@@ -219,7 +219,7 @@
 
 | # | Tema | Opciones | Recomendación |
 |---|---|---|---|
-| P1 | Serie del deflactor para `P1001A_TOTAL` | **APROBADO (v1.1):** IPC Nacional INEI | Guardar en `config/ipc_peru_2015_2025.csv` con fuente, código de serie y fecha de corte |
+| P1 | Serie del deflactor para `P1001A_TOTAL` | **CERRADO en v1.2.2:** IPC Nacional INEI (Base Dic. 2021 = 100, promedio anual de 12 meses) en `config/ipc_peru_2015_2025.csv`; aplicado en `R/14_deflactar_ipc.R` | — |
 | P2 | Regla de validación de `PRODUCCION_KG` | **CERRADO en v1.2:** ver Sección 4.2 (regla de rendimiento y regla de `P217`) | — |
 | P3 | Normalización de pesos para entrenar | Pesos normalizados por año (suma igual por año) y revisión de extremos | Decidir en la etapa de modelado |
 | P4 | Cuestionario definitivo 2018 | Descargar el definitivo (el disponible es la "I Prueba Piloto") | Opcional; solo para el anexo |
@@ -236,3 +236,4 @@
 | 1.1.2 | 2026-12-05 | Aprobadas las decisiones del 4.3-A: R1 `C09` nulo se conserva (§2.2); R2 duplicados de `CAP200E` (var. 9–11); R3 F4 exige `P208`/`P212` en 2015–2024; R4 filas idénticas se conservan (§2.1); R5 regla `10 × P104` solo 2018 (var. 25); R6 `P214` (var. 8); R7 `P101 > 89` → NA (var. 22); R8 F2/F3 antes de agregar (§2.1); R10 `PESO > 0` (§6). R1 y R4 sujetas a verificación en 4.3-B. Cifras corregidas: 8,151 (antes 8,551) y 15,247 filas (antes 15,245). |
 | 1.2 | 2026-12-06 | Cierre de P2: regla de `PRODUCCION_KG` (≥ 20 × mediana del cultivo o > 1,000,000 kg/ha; medianas solo 2015–2023). Regla `P217 > 10 × P104` extendida a todos los años (reemplaza la regla solo-2018; corrección #12). `UPM_GRUPO` (§6). Confirmadas R1 y R4 en 4.3-B (se quita "sujeto a verificación"). Rutas de informes movidas a `diagnosticos/`. Limitaciones 10–13 (§9). Universo tras F6: 1,218,953 filas, 272,494 UA. |
 | 1.2.1 | 2026-12-07 | Regla 10×P104 solo en R/13 (se quita la copia de sql/04); aclaración de auditoría de calidad con 2024–2025 (§6). |
+| 1.2.2 | 2026-12-07 | Cierre de P1 (Paso 4.6): deflactación de `P1001A_TOTAL` a soles constantes de dic. 2021 = 100 con promedio anual de 12 meses del IPC Nacional INEI (`config/ipc_peru_2015_2025.csv`, `R/14_deflactar_ipc.R`). |
