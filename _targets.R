@@ -1,6 +1,6 @@
 # Pipeline reproducible ENA Perú 2015-2025 (targets)
 # Conecta ingesta (ena_v2.duckdb) con armonización (ena_armonizado.duckdb) y diccionario (CORR-15)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.2), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 library(targets)
 
@@ -18,7 +18,8 @@ tar_source(c(
   "R/10_ingesta.R",
   "R/11_armonizar.R",
   "R/12_poblacion.R",
-  "R/13_calidad_produccion.R"
+  "R/13_calidad_produccion.R",
+  "R/14_deflactar_ipc.R"
 ))
 
 cfg_ini <- leer_config()
@@ -173,6 +174,34 @@ list(
         ruta_salida = NULL, cfg = cfg, ruta_conteos = cal$rutas$conteos_csv
       )
       cal$rutas$conteos_csv
+    },
+    format = "file"
+  ),
+
+  # Etapa 14 (Paso 4.6): Deflactación de P1001A_TOTAL con IPC Nacional INEI (DEC v1.2.2 §4.2-#27)
+  tar_target(arch_ipc, cfg_ini$rutas$ipc_csv, format = "file"),
+
+  tar_target(
+    dataset_modelo_deflactado,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      res <- deflactar_p1001a_parquet(
+        ruta_parquet = dataset_modelo_final,
+        ruta_ipc = arch_ipc,
+        ruta_salida = "data/processed/ena_dataset_modelo_deflactado.parquet",
+        ruta_resumen = ruta_resultados("14_deflactar", "tablas", "resumen_deflacion_p1001a.csv"),
+        cfg = cfg
+      )
+      res$ruta_salida
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    tabla_resumen_deflacion,
+    {
+      invisible(dataset_modelo_deflactado)
+      ruta_resultados("14_deflactar", "tablas", "resumen_deflacion_p1001a.csv", crear = FALSE)
     },
     format = "file"
   )
