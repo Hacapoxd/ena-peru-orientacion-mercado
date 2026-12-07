@@ -1,6 +1,6 @@
 # Pipeline reproducible ENA Perú 2015-2025 (targets)
 # Conecta ingesta (ena_v2.duckdb) con armonización (ena_armonizado.duckdb) y diccionario (CORR-15)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.2), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.3), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 library(targets)
 
@@ -19,7 +19,8 @@ tar_source(c(
   "R/11_armonizar.R",
   "R/12_poblacion.R",
   "R/13_calidad_produccion.R",
-  "R/14_deflactar_ipc.R"
+  "R/14_deflactar_ipc.R",
+  "R/20_particion.R"
 ))
 
 cfg_ini <- leer_config()
@@ -204,6 +205,49 @@ list(
         ruta_parquet_nominal = dataset_modelo_final,
         ruta_parquet_deflactado = dataset_modelo_deflactado,
         ruta_ipc = arch_ipc,
+        cfg = cfg
+      )
+    },
+    format = "file"
+  ),
+
+  # Etapa 20 (Paso 5): Partición temporal (Train/Valid/Test, Sens 2023) y folds CV (DEC v1.2.3 §7)
+  tar_target(
+    particion_parquets,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      res <- construir_particiones_parquet(
+        ruta_parquet = dataset_modelo_deflactado,
+        dir_salida = cfg$rutas$processed,
+        cfg = cfg
+      )
+      unname(res$rutas)
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    folds_cv_parquets,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      res <- construir_folds_cv(
+        ruta_train = particion_parquets[[1L]],
+        ruta_sens = particion_parquets[[4L]],
+        dir_salida = cfg$rutas$processed,
+        cfg = cfg
+      )
+      unname(res$rutas)
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    tabla_resumen_particion,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      exportar_resumen_particion(
+        rutas_particion = particion_parquets,
+        rutas_folds = folds_cv_parquets,
         cfg = cfg
       )
     },
