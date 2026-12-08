@@ -1,0 +1,4 @@
+"modelo","seg_fold4","roc_auc","pr_auc","log_loss","brier","cal_ratio"
+"LightGBM",22.45,0.8406,0.8153,0.481,0.1601,0.9716
+"XGBoost_hist",47.77,0.841,0.8168,0.4797,0.1598,0.9591
+"ElasticNet_glmnet",17.04,0.8009,0.7764,0.5277,0.1759,0.9574
