@@ -1,6 +1,6 @@
 # Pipeline reproducible ENA Perú 2015-2025 (targets)
 # Conecta ingesta (ena_v2.duckdb) con armonización (ena_armonizado.duckdb) y diccionario (CORR-15)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.5), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.6), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 library(targets)
 
@@ -27,7 +27,9 @@ tar_source(c(
   "R/40_modelos.R",
   "R/41_tuning.R",
   "R/42_evaluacion.R",
-  "R/43_sensibilidad.R"
+  "R/43_sensibilidad.R",
+  "R/50_shap.R",
+  "R/51_shap_figuras.R"
 ))
 
 espec_modelos <- tibble::tibble(
@@ -378,6 +380,31 @@ list(
     {
       cfg <- leer_config(ruta = arch_config)
       consolidar_sensibilidad_2023(rutas_eval_sens2023, rutas_eval_principal, cfg = cfg)
+    },
+    format = "file"
+  ),
+
+  # Etapa 50-51 (Paso 8): Explicabilidad TreeSHAP + shapviz sobre LightGBM (DEC v1.2.6)
+  tar_target(
+    shap_tablas_y_muestra,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      calcular_shap_y_tablas(
+        rutas_eval_ea = eval_test_ex_ante_lightgbm,
+        rutas_eval_co = eval_test_completo_lightgbm,
+        ruta_test = particion_parquets[[3L]],
+        n_muestra_plot = 12000L,
+        cfg = cfg
+      )
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    shap_figuras,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      generar_figuras_shap(rutas_shap = shap_tablas_y_muestra, cfg = cfg)
     },
     format = "file"
   )
