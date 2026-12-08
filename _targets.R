@@ -1,6 +1,6 @@
 # Pipeline reproducible ENA Perú 2015-2025 (targets)
 # Conecta ingesta (ena_v2.duckdb) con armonización (ena_armonizado.duckdb) y diccionario (CORR-15)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.4), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.5), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 library(targets)
 
@@ -23,8 +23,79 @@ tar_source(c(
   "R/20_particion.R",
   "R/utils_viz.R",
   "R/30_eda.R",
-  "R/31_eda_figuras.R"
+  "R/31_eda_figuras.R",
+  "R/40_modelos.R",
+  "R/41_tuning.R",
+  "R/42_evaluacion.R",
+  "R/43_sensibilidad.R"
 ))
+
+espec_modelos <- tibble::tibble(
+  escenario = rep(c("ex_ante", "completo"), each = 3L),
+  modelo = rep(c("lightgbm", "xgboost", "elasticnet"), times = 2L)
+)
+
+map_modelos <- tarchetypes::tar_map(
+  values = espec_modelos,
+  names = c("escenario", "modelo"),
+  unlist = FALSE,
+  tar_target(
+    tuning_rolling,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      ejecutar_tuning_rolling(
+        escenario = escenario, modelo = modelo,
+        ruta_train = particion_parquets[[1L]],
+        ruta_folds_rolling = folds_cv_parquets[[1L]],
+        n_hilos = 6L, cfg = cfg
+      )
+    },
+    format = "file"
+  ),
+  tar_target(
+    eval_test,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      ajustar_y_evaluar_modelo_final(
+        escenario = escenario, modelo = modelo,
+        ruta_tuning_csv = tuning_rolling[[1L]],
+        ruta_train = particion_parquets[[1L]],
+        ruta_valid = particion_parquets[[2L]],
+        ruta_test = particion_parquets[[3L]],
+        bloque = "principal", n_boot = 1000L, n_hilos = 6L, cfg = cfg
+      )
+    },
+    format = "file"
+  ),
+  tar_target(
+    tuning_sens2023,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      ejecutar_tuning_sens2023(
+        escenario = escenario, modelo = modelo,
+        ruta_sens2023 = particion_parquets[[4L]],
+        ruta_folds_sens2023 = folds_cv_parquets[[2L]],
+        n_hilos = 6L, cfg = cfg
+      )
+    },
+    format = "file"
+  ),
+  tar_target(
+    eval_sens2023,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      ajustar_y_evaluar_modelo_final(
+        escenario = escenario, modelo = modelo,
+        ruta_tuning_csv = tuning_sens2023[[1L]],
+        ruta_train = particion_parquets[[4L]],
+        ruta_valid = particion_parquets[[2L]],
+        ruta_test = particion_parquets[[3L]],
+        bloque = "sens_2023", n_boot = 1000L, n_hilos = 6L, cfg = cfg
+      )
+    },
+    format = "file"
+  )
+)
 
 cfg_ini <- leer_config()
 sql_armonizacion <- sort(as.character(fs::dir_ls(ruta_proyecto(cfg_ini$rutas$sql), glob = "*.sql")))
@@ -279,6 +350,34 @@ list(
         rutas_tablas = eda_tablas_train,
         cfg = cfg
       )
+    },
+    format = "file"
+  ),
+
+  # Etapa 40-43 (Paso 7): 6 modelos principales + 6 sensibilidad 2023 (DEC v1.2.5 §10-P3)
+  map_modelos,
+
+  tarchetypes::tar_combine(
+    rutas_eval_principal, map_modelos$eval_test, command = c(!!!.x)
+  ),
+  tarchetypes::tar_combine(
+    rutas_eval_sens2023, map_modelos$eval_sens2023, command = c(!!!.x)
+  ),
+
+  tar_target(
+    resumen_evaluacion_test2025,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      consolidar_evaluacion_test(rutas_eval_principal, cfg = cfg)
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    resumen_sensibilidad_2023,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      consolidar_sensibilidad_2023(rutas_eval_sens2023, rutas_eval_principal, cfg = cfg)
     },
     format = "file"
   )
