@@ -1,6 +1,6 @@
 # Pipeline reproducible ENA Perú 2015-2025 (targets)
 # Conecta ingesta (ena_v2.duckdb) con armonización (ena_armonizado.duckdb) y diccionario (CORR-15)
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.6), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md (v1.2.7), docs/CONTEXTO_PROYECTO_ENA.md (§7.1)
 
 library(targets)
 
@@ -29,7 +29,8 @@ tar_source(c(
   "R/42_evaluacion.R",
   "R/43_sensibilidad.R",
   "R/50_shap.R",
-  "R/51_shap_figuras.R"
+  "R/51_shap_figuras.R",
+  "R/60_figuras.R"
 ))
 
 espec_modelos <- tibble::tibble(
@@ -405,6 +406,36 @@ list(
     {
       cfg <- leer_config(ruta = arch_config)
       generar_figuras_shap(rutas_shap = shap_tablas_y_muestra, cfg = cfg)
+    },
+    format = "file"
+  ),
+
+  # Etapa 60 (Paso 9): Subgrupos Test 2025 y 4 figuras finales comparativas (DEC v1.2.7)
+  tar_target(
+    subgrupos_test2025,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      calcular_subgrupos_test2025(
+        rutas_eval_ea = eval_test_ex_ante_lightgbm,
+        ruta_test = particion_parquets[[3L]],
+        n_boot = 1000L,
+        cfg = cfg
+      )
+    },
+    format = "file"
+  ),
+
+  tar_target(
+    figuras_resultados_paper,
+    {
+      cfg <- leer_config(ruta = arch_config)
+      generar_figuras_resultados(
+        rutas_eval_principal = rutas_eval_principal,
+        rutas_resumen_test = resumen_evaluacion_test2025,
+        rutas_resumen_sens = resumen_sensibilidad_2023,
+        ruta_subgrupos = subgrupos_test2025,
+        cfg = cfg
+      )
     },
     format = "file"
   )
