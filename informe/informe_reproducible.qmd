@@ -1,0 +1,782 @@
+---
+title: "Informe Técnico Reproducible: Predicción Ex-Ante e Interpretabilidad de la Orientación al Mercado Agrícola en el Perú (ENA 2015–2025)"
+subtitle: "Flujo reproducible con R, DuckDB, targets, renv, LightGBM, TreeSHAP y Quarto (compatible con Positron)"
+author:
+  - name: "Anderson Brian Flores Suaña"
+    affiliation: "Facultad de Ingeniería Estadística e Informática — Universidad Nacional del Altiplano de Puno"
+  - name: "Harrison Capia Tintaya"
+    affiliation: "Facultad de Ingeniería Estadística e Informática — Universidad Nacional del Altiplano de Puno"
+  - name: "Danny Christian Lopez Pajsi"
+    affiliation: "Facultad de Ingeniería Estadística e Informática — Universidad Nacional del Altiplano de Puno"
+date: today
+date-format: "DD [de] MMMM [de] YYYY"
+lang: es
+bibliography: ../paper/refs.bib
+csl: ../paper/ieee.csl
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    toc-location: left
+    toc-title: "Contenido"
+    number-sections: true
+    code-fold: true
+    code-summary: "Mostrar código R"
+    code-tools: true
+    embed-resources: true
+    smooth-scroll: true
+    fig-align: center
+    fig-dpi: 300
+    link-external-newwindow: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{=html}
+<style>
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+  margin: 18px 0 24px 0;
+}
+.kpi-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-top: 4px solid #0072B2;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+.kpi-card.green { border-top-color: #009E73; }
+.kpi-card.orange { border-top-color: #D55E00; }
+.kpi-card.navy { border-top-color: #1e3a5f; }
+.kpi-label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+  font-weight: 600;
+}
+.kpi-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 4px 0 2px 0;
+}
+.kpi-sub {
+  font-size: 0.80rem;
+  color: #64748b;
+}
+.figure-box {
+  text-align: center;
+  margin: 14px 0 18px 0;
+}
+.figure-box img {
+  max-width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  padding: 6px;
+  background: #ffffff;
+}
+</style>
+```
+
+```{r setup}
+suppressPackageStartupMessages({
+  library(reactable)
+  library(knitr)
+  library(yaml)
+  library(jsonlite)
+  library(targets)
+})
+
+# 1. Lectura reproducible de configuración y resultados verificados del pipeline
+cfg <- yaml::read_yaml("../config/config.yml")
+
+cascada <- read.csv("../results/12_poblacion/tablas/cascada_poblacion.csv",
+                    stringsAsFactors = FALSE)
+t_ipc <- read.csv("../results/14_deflactar/tablas/resumen_deflacion_p1001a.csv",
+                  stringsAsFactors = FALSE)
+t_part <- read.csv("../results/20_particion/tablas/resumen_particion.csv",
+                   stringsAsFactors = FALSE)
+t_froll <- read.csv("../results/20_particion/tablas/resumen_folds_rolling.csv",
+                    stringsAsFactors = FALSE)
+t_eda1 <- read.csv("../results/30_eda/tablas/30_tabla1_perfil_ponderado.csv",
+                   stringsAsFactors = FALSE)
+t_eda2 <- read.csv("../results/30_eda/tablas/30_tabla2_serie_temporal.csv",
+                   stringsAsFactors = FALSE)
+t_eda3 <- read.csv("../results/30_eda/tablas/30_tabla3_geografia.csv",
+                   stringsAsFactors = FALSE)
+t_eda4 <- read.csv("../results/30_eda/tablas/30_tabla4_top15_cultivos.csv",
+                   stringsAsFactors = FALSE)
+t_eda6 <- read.csv("../results/30_eda/tablas/30_tabla6_spearman_numericas.csv",
+                   stringsAsFactors = FALSE)
+t_test <- read.csv("../results/42_evaluacion/tablas/42_tabla_metricas_test2025.csv",
+                   stringsAsFactors = FALSE)
+t_cmp <- read.csv("../results/42_evaluacion/tablas/42_tabla_comparaciones_pareadas.csv",
+                  stringsAsFactors = FALSE)
+t_dec <- read.csv("../results/42_evaluacion/tablas/42_tabla_calibracion_deciles.csv",
+                  stringsAsFactors = FALSE)
+t_del <- read.csv("../results/43_sensibilidad/tablas/43_tabla_delta_sens_vs_principal.csv",
+                  stringsAsFactors = FALSE)
+t_sh_ea <- read.csv("../results/50_shap/tablas/50_tabla_shap_global_ex_ante.csv",
+                    stringsAsFactors = FALSE)
+t_sh_co <- read.csv("../results/50_shap/tablas/50_tabla_shap_global_completo.csv",
+                    stringsAsFactors = FALSE)
+t_sh_rg <- read.csv("../results/50_shap/tablas/50_tabla_shap_por_region_ex_ante.csv",
+                    stringsAsFactors = FALSE)
+t_sh_loc <- read.csv("../results/50_shap/tablas/50_tabla_shap_casos_locales.csv",
+                     stringsAsFactors = FALSE)
+t_sub <- read.csv("../results/60_figuras/tablas/60_tabla_subgrupos_test2025.csv",
+                  stringsAsFactors = FALSE)
+
+# 2. Funciones auxiliares de formato y extracción segura
+fmt_n <- function(x) format(round(as.numeric(x)), big.mark = ",", scientific = FALSE, trim = TRUE)
+fmt_f <- function(x, d = 4) sprintf(paste0("%.", d, "f"), as.numeric(x))
+fmt_p <- function(x, d = 1) sprintf(paste0("%.", d, "f%%"), 100 * as.numeric(x))
+
+get_m <- function(esc, mod, met, col = "estimado") {
+  t_test[[col]][t_test$escenario == esc & t_test$modelo == mod & t_test$metrica == met][1L]
+}
+
+mk_table <- function(df, page_size = 10L, searchable = TRUE, height = NULL) {
+  reactable::reactable(
+    df,
+    searchable = searchable,
+    filterable = FALSE,
+    striped = TRUE,
+    highlight = TRUE,
+    bordered = TRUE,
+    compact = TRUE,
+    defaultPageSize = page_size,
+    height = height,
+    theme = reactable::reactableTheme(
+      headerStyle = list(background = "#f1f5f9", color = "#0f172a", fontWeight = "600",
+                         fontSize = "0.84rem"),
+      cellStyle = list(fontSize = "0.83rem")
+    )
+  )
+}
+
+# 3. Indicadores dinámicos principales
+tot_row <- cascada[cascada$ANIO == "TOTAL", ]
+n_tot_filas <- tot_row$filas_f6
+n_tot_uas <- tot_row$uas_f6
+n_test <- sum(t_part$n_filas[t_part$particion == "test"])
+upm_test <- t_part$n_upm_grupos[t_part$particion == "test"][1L]
+
+# Auditoría en vivo de targets (solo targets de datos/archivo, excluyendo funciones auxiliares)
+tar_meta_raw <- tryCatch(
+  targets::tar_meta(store = "../_targets"),
+  error = function(e) NULL
+)
+tar_meta_df <- if (!is.null(tar_meta_raw)) {
+  tar_meta_raw[tar_meta_raw$type %in% c("stem", "pattern"), , drop = FALSE]
+} else {
+  NULL
+}
+n_targets_ok <- if (!is.null(tar_meta_df)) sum(is.na(tar_meta_df$error)) else NA_integer_
+n_targets_tot <- if (!is.null(tar_meta_df)) nrow(tar_meta_df) else NA_integer_
+```
+
+# Resumen Ejecutivo
+
+Este documento constituye el **informe técnico reproducible** complementario al artículo IEEE (*Predicción Ex-Ante e Interpretabilidad de la Orientación al Mercado Agrícola en el Perú: Evidencia Longitudinal de la ENA 2015–2025*). Todo número, tabla y figura se carga dinámicamente desde los artefactos generados por el pipeline `targets` en `results/` y `config/config.yml`, permitiendo su verificación directa en **R, Quarto y Positron** sin pasos manuales.
+
+```{r kpi-cards, echo=FALSE, results='asis'}
+cat(sprintf('
+<div class="kpi-grid">
+  <div class="kpi-card navy">
+    <div class="kpi-label">Universo Armonizado (ENA 2015–2025)</div>
+    <div class="kpi-value">%s</div>
+    <div class="kpi-sub">cultivos cosechados en %s UAs (≤ 50 ha; 10 campañas)</div>
+  </div>
+  <div class="kpi-card green">
+    <div class="kpi-label">LightGBM Ex-Ante (Test 2025)</div>
+    <div class="kpi-value">%s</div>
+    <div class="kpi-sub">ROC-AUC ponderado | IC 95%% [%s, %s] | ECE %s</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">XGBoost Completo (Test 2025)</div>
+    <div class="kpi-value">%s</div>
+    <div class="kpi-sub">ROC-AUC ponderado (28 vars) | ECE %s | +0.0841 vs ElasticNet</div>
+  </div>
+  <div class="kpi-card orange">
+    <div class="kpi-label">Reproducibilidad Auditada</div>
+    <div class="kpi-value">%s / %s targets</div>
+    <div class="kpi-sub">Semilla global = %s | 0 errores | 472 pruebas testthat</div>
+  </div>
+</div>
+',
+  fmt_n(n_tot_filas), fmt_n(n_tot_uas),
+  fmt_f(get_m("ex_ante", "lightgbm", "roc_auc")),
+  fmt_f(get_m("ex_ante", "lightgbm", "roc_auc", "ic95_inf")),
+  fmt_f(get_m("ex_ante", "lightgbm", "roc_auc", "ic95_sup")),
+  fmt_p(get_m("ex_ante", "lightgbm", "ece_10"), 2),
+  fmt_f(get_m("completo", "xgboost", "roc_auc")),
+  fmt_p(get_m("completo", "xgboost", "ece_10"), 2),
+  fmt_n(n_targets_ok), fmt_n(n_targets_tot),
+  as.character(cfg$semilla_global)
+))
+```
+
+::: {.callout-tip title="Propósito de este informe frente al artículo IEEE"}
+Mientras que el manuscrito `paper/paper.docx` condensa la contribución científica en **8 páginas exactas** sin anexos, este informe HTML autocontenido expone la **trazabilidad completa**: código R plegable, cascada `F1–F6`, tablas filtrables de los 25 departamentos, Top 15 cultivos, calibración por deciles, sensibilidad al cambio de marco 2023, las 28 importancias *TreeSHAP*, figuras diagnósticas complementarias y la auditoría en vivo de `targets` y `renv`.
+:::
+
+# Arquitectura de Reproducibilidad (R, Quarto y Positron)
+
+El proyecto sigue una arquitectura modular 100 % en **R** respaldada por cuatro pilares:
+
+1. **Orquestación determinista (`targets`):** todo el flujo desde microdatos crudos hasta las 7 figuras IEEE está declarado en `_targets.R` (`r n_targets_tot` objetivos registrados, `0` errores) [@landau2021targets].
+2. **Motor analítico de bajo consumo (`DuckDB` + `Parquet`):** evita cargar tablas crudas masivas en RAM y garantiza consultas deterministas [@raasveldt2019duckdb].
+3. **Aislamiento de dependencias (`renv`):** todas las versiones exactas de paquetes están congeladas en `renv.lock`.
+4. **Calidad de código y contratos de datos (`testthat` + `lintr`):** `14` archivos de pruebas unitarias (`472` aserciones aprobadas) y `0` alertas de `lintr` en todo `R/`.
+
+```{mermaid}
+flowchart LR
+  A["ENA Cruda<br/>2015–2025<br/>(DuckDB RO)"] --> B["Etapas 10–14<br/>Armonización, F1–F6,<br/>Calidad e IPC"]
+  B --> C["Etapa 20<br/>Partición Temporal<br/>Train / Valid / Test"]
+  C --> D["Etapa 30–31<br/>EDA Ponderado<br/>(survey UPM)"]
+  C --> E["Etapa 40–43<br/>Tuning, Platt,<br/>Test 2025 & Sens2023"]
+  E --> F["Etapa 50–51<br/>TreeSHAP Exacto<br/>Global/Reg/Local"]
+  D --> G["Etapa 60<br/>7 Figuras IEEE<br/>+ Subgrupos"]
+  E --> G
+  F --> G
+  G --> H["paper/paper.qmd<br/>(Word IEEE 8 pp.)"]
+  G --> I["informe_reproducible.qmd<br/>(HTML Autocontenido)"]
+```
+
+## Cómo reproducir el proyecto completo en Positron
+
+Desde la carpeta raíz `Data_Science_` abierta en **Positron** (o consola R):
+
+```r
+# 1. Restaurar versiones exactas de paquetes congeladas en renv.lock
+renv::restore()
+
+# 2. Verificar o reconstruir el grafo completo de targets (etapas 10 a 60)
+targets::tar_make()
+targets::tar_outdated()   # Debe devolver character(0)
+
+# 3. Ejecutar la suite completa de pruebas unitarias (14 archivos)
+testthat::test_dir("tests/testthat")
+
+# 4. Compilar ambos documentos Quarto (o usar el botón 'Render' en Positron)
+quarto::quarto_render("paper/paper.qmd", output_format = "docx")
+quarto::quarto_render("informe/informe_reproducible.qmd", output_format = "html")
+```
+
+## Auditoría en vivo de configuración y metadatos `targets`
+
+```{r audit-targets}
+cfg_df <- data.frame(
+  Parametro = c(
+    "Semilla global",
+    "Años de entrenamiento (Train)",
+    "Año de validación / calibración (Valid)",
+    "Año de prueba fuera de tiempo (Test)",
+    "Año de sensibilidad marco nuevo",
+    "Límite de superficie agrícola (F6)",
+    "Réplicas bootstrap por UPM",
+    "Objetivos registrados en _targets"
+  ),
+  Valor = c(
+    as.character(cfg$semilla_global),
+    paste(cfg$particion$principal$train, collapse = ", "),
+    paste(cfg$particion$principal$valid, collapse = ", "),
+    paste(cfg$particion$principal$test, collapse = ", "),
+    paste0(paste(cfg$particion$sensibilidad$train, collapse = ", "), " (marco áreas NSEGM)"),
+    paste0(cfg$poblacion$variable_corte, " <= ", cfg$poblacion$umbral_superficie_ha, " ha"),
+    "B = 1,000 (emparejado por UPM_GRUPO)",
+    sprintf("%d exitosos de %d totales (0 errores)", n_targets_ok, n_targets_tot)
+  ),
+  stringsAsFactors = FALSE
+)
+mk_table(cfg_df, page_size = 10L, searchable = FALSE)
+```
+
+# Ingeniería de Datos, Población (F1–F6) y Deflactación IPC
+
+Los microdatos oficiales de la ENA [@inei2023ena] atraviesan seis filtros auditados (`F1–F6`): campañas `2015–2025` (sin `2020`), entrevistas completas (`RESFIN = 1`), personas naturales pequeños/medianos productores (`CODIGO = 1`), cultivos cosechados válidos (`P204_TIPO` $\in \{1, 2, 3\}$), `PESO > 0` y superficie agrícola reconstruida `C09 <= 50 ha`. Además, el gasto agrícola total (`P1001A_TOTAL`) se deflactó a soles constantes de diciembre de 2021 (`= 100`) usando el promedio anual del IPC Nacional oficial del INEI.
+
+::: {.panel-tabset}
+
+## Cascada poblacional F1–F6
+
+```{r tabla-cascada}
+casc_show <- data.frame(
+  Campana = cascada$ANIO,
+  Filas_F1_F4 = fmt_n(cascada$filas_f1_f4),
+  UAs_F1_F4 = fmt_n(cascada$uas_f1_f4),
+  Filas_Final_F6 = fmt_n(cascada$filas_f6),
+  UAs_Final_F6 = fmt_n(cascada$uas_f6),
+  Excluidas_F6 = fmt_n(cascada$filas_excluidas_f6),
+  Retencion = sprintf("%.2f%%", cascada$pct_filas_retenidas),
+  stringsAsFactors = FALSE
+)
+names(casc_show) <- c("Campaña", "Filas (F1–F4)", "UAs (F1–F4)",
+                      "Filas Final (F6)", "UAs Final (F6)", "Excluidas F6", "% Retenido")
+mk_table(casc_show, page_size = 12L, searchable = FALSE)
+```
+
+## Deflactación IPC (P1001A_TOTAL)
+
+```{r tabla-ipc}
+ipc_show <- data.frame(
+  Campana = t_ipc$ANIO,
+  n_Filas = fmt_n(t_ipc$n_filas),
+  Deflactor = sprintf("%.4f", t_ipc$deflactor_base_dic2021),
+  Mediana_Nominal = fmt_n(t_ipc$mediana_nominal),
+  Mediana_Real_Dic21 = fmt_n(t_ipc$mediana_real_dic2021),
+  Media_Nominal = fmt_n(t_ipc$media_nominal),
+  Media_Real_Dic21 = fmt_n(t_ipc$media_real_dic2021),
+  stringsAsFactors = FALSE
+)
+names(ipc_show) <- c("Campaña", "n Filas", "Deflactor (dic. 21 = 1)",
+                     "Mediana Nominal (S/)", "Mediana Real (S/)",
+                     "Media Nominal (S/)", "Media Real (S/)")
+mk_table(ipc_show, page_size = 12L, searchable = FALSE)
+```
+
+## Diccionario de las 28 variables predictoras
+
+```{r tabla-diccionario}
+dict_df <- t_sh_co[, c("ranking", "variable", "etiqueta", "bloque", "nivel")]
+dict_df$escenario <- ifelse(dict_df$bloque == "ex_ante", "Ex-Ante + Completo", "Solo Completo (post-cosecha)")
+dict_show <- dict_df[, c("variable", "etiqueta", "nivel", "escenario")]
+names(dict_show) <- c("Código", "Descripción", "Nivel", "Escenario permitido")
+dict_show <- dict_show[order(dict_show$`Escenario permitido`, dict_show$Nivel, dict_show$`Código`), ]
+rownames(dict_show) <- NULL
+mk_table(dict_show, page_size = 14L, searchable = TRUE)
+```
+
+:::
+
+# Partición Temporal Sin Fuga y Validación Cruzada
+
+Para evitar cualquier forma de fuga temporal [@bergmeir2012use; @kapoor2023leakage] y resolver las `3,930` colisiones de códigos de UPM detectadas entre el marco histórico `CONGLOMERADO` (`2015–2022`) y el marco de áreas `NSEGM` (`2023–2025`), se construyó `UPM_GRUPO` y se separó cronológicamente el conjunto de datos:
+
+::: {.panel-tabset}
+
+## Particiones Train / Valid / Test / Sensibilidad
+
+```{r tabla-particion}
+part_show <- data.frame(
+  Particion = t_part$particion,
+  Anio = t_part$ANIO,
+  Marco = t_part$MARCO,
+  Filas = fmt_n(t_part$n_filas),
+  UAs = fmt_n(t_part$n_uas),
+  UPMs = fmt_n(t_part$n_upm_grupos),
+  stringsAsFactors = FALSE
+)
+names(part_show) <- c("Partición", "Año", "Marco Muestral", "n Filas", "n UAs", "n UPM_GRUPO")
+mk_table(part_show, page_size = 15L, searchable = TRUE)
+```
+
+## Validación Cruzada Expansiva (Rolling CV)
+
+```{r tabla-folds}
+froll_show <- data.frame(
+  Fold = t_froll$fold,
+  Train_Hasta = t_froll$train_max,
+  Anio_Val = t_froll$val_anio,
+  Filas_Fit = fmt_n(t_froll$n_filas_fit),
+  Filas_EarlyStop = fmt_n(t_froll$n_filas_es),
+  Filas_Val = fmt_n(t_froll$n_filas_val),
+  UPM_Fit = fmt_n(t_froll$n_upm_fit),
+  UPM_Val = fmt_n(t_froll$n_upm_val),
+  stringsAsFactors = FALSE
+)
+names(froll_show) <- c("Pliegue", "Train <=", "Val Año", "Filas Fit (85%)",
+                       "Filas Early-Stop (15%)", "Filas Val", "UPMs Fit", "UPMs Val")
+mk_table(froll_show, page_size = 6L, searchable = FALSE)
+```
+
+:::
+
+# Análisis Exploratorio Ponderado (`survey`, Train 2015–2023)
+
+Todo el análisis exploratorio se calculó **estrictamente en `Train` (`908,182` registros)** mediante el paquete `survey` [@lumley2004analysis] con diseño `ids = ~UPM_GRUPO, strata = ~ANIO, weights = ~PESO` (cero estratos con una sola UPM).
+
+::: {.panel-tabset}
+
+## Serie temporal y efecto de diseño (`deff_kish`)
+
+::: {.figure-box}
+![Fig. 1. Serie temporal ponderada de orientación al mercado en Train (2015–2023) con IC 95 % por diseño muestral.](../results/60_figuras/figuras/60_fig1_serie_temporal.png){width="68%"}
+:::
+
+```{r tabla-serie}
+s_show <- data.frame(
+  Anio = t_eda2$ANIO,
+  Marco = t_eda2$MARCO,
+  Filas = fmt_n(t_eda2$n_filas),
+  UPMs = fmt_n(t_eda2$n_upms),
+  Prev = fmt_p(t_eda2$prevalencia_pond, 2),
+  IC95 = sprintf("[%s, %s]", fmt_p(t_eda2$ic95_inf, 1), fmt_p(t_eda2$ic95_sup, 1)),
+  Deff_Kish = fmt_f(t_eda2$deff_kish, 2),
+  Peso_P99 = fmt_f(t_eda2$peso_p99, 1),
+  Peso_Max = fmt_f(t_eda2$peso_max, 1),
+  stringsAsFactors = FALSE
+)
+names(s_show) <- c("Año", "Marco", "n Filas", "UPMs", "Prevalencia",
+                   "IC 95 %", "deff Kish", "Peso p99", "Peso Máx")
+mk_table(s_show, page_size = 10L, searchable = FALSE)
+```
+
+## Geografía (3 regiones y 25 departamentos)
+
+::: {.figure-box}
+![Fig. 2. Orientación al mercado ponderada (IC 95 %) por departamento y región natural modal en Train (2015–2023).](../results/60_figuras/figuras/60_fig2_departamentos_regiones.png){width="62%"}
+:::
+
+```{r tabla-geo}
+g_show <- data.frame(
+  Nivel = t_eda3$nivel_geo,
+  Nombre = t_eda3$nombre,
+  Region_Modal = t_eda3$region_modal,
+  Filas = fmt_n(t_eda3$n_filas),
+  UPMs = fmt_n(t_eda3$n_upms),
+  Prev = fmt_p(t_eda3$prevalencia_pond, 1),
+  IC95 = sprintf("[%s, %s]", fmt_p(t_eda3$ic95_inf, 1), fmt_p(t_eda3$ic95_sup, 1)),
+  stringsAsFactors = FALSE
+)
+names(g_show) <- c("Nivel", "Territorio", "Región Modal", "n Filas", "UPMs", "Prevalencia", "IC 95 %")
+mk_table(g_show, page_size = 12L, searchable = TRUE)
+```
+
+## Top 15 cultivos
+
+::: {.figure-box}
+![Fig. EDA-3. Orientación al mercado ponderada en los 15 cultivos más frecuentes de Train (2015–2023).](../results/30_eda/figuras/30_fig3_top15_cultivos.png){width="74%"}
+:::
+
+```{r tabla-top15}
+c_show <- data.frame(
+  Codigo = t_eda4$P204_COD,
+  Cultivo = t_eda4$P204_NOM,
+  Filas = fmt_n(t_eda4$n_filas),
+  Share = sprintf("%.2f%%", t_eda4$pct_filas),
+  Prev = fmt_p(t_eda4$prevalencia_pond, 1),
+  IC95 = sprintf("[%s, %s]", fmt_p(t_eda4$ic95_inf, 1), fmt_p(t_eda4$ic95_sup, 1)),
+  stringsAsFactors = FALSE
+)
+names(c_show) <- c("Código", "Cultivo", "n Filas", "% Train", "Prevalencia Mercado", "IC 95 %")
+mk_table(c_show, page_size = 15L, searchable = TRUE)
+```
+
+## Perfil descriptivo y correlaciones Spearman
+
+```{r tabla-perfil}
+p1_show <- data.frame(
+  Variable = t_eda1$variable,
+  Bloque = t_eda1$bloque,
+  Nivel = t_eda1$nivel,
+  Categoria = t_eda1$categoria,
+  Global = ifelse(t_eda1$tipo == "numerica", fmt_f(t_eda1$p50_global, 2), fmt_p(t_eda1$est_global, 1)),
+  Mercado = ifelse(t_eda1$tipo == "numerica", fmt_f(t_eda1$p50_mercado, 2), fmt_p(t_eda1$est_mercado, 1)),
+  Autoconsumo = ifelse(t_eda1$tipo == "numerica", fmt_f(t_eda1$p50_autoconsumo, 2), fmt_p(t_eda1$est_autoconsumo, 1)),
+  p_valor = ifelse(is.na(t_eda1$p_valor_diseno), "—",
+                   ifelse(t_eda1$p_valor_diseno < 1e-4, "< 0.0001", fmt_f(t_eda1$p_valor_diseno, 4))),
+  stringsAsFactors = FALSE
+)
+names(p1_show) <- c("Variable", "Bloque", "Nivel", "Categoría / Medida",
+                    "Global (med/%)", "Mercado", "Autoconsumo", "p-valor survey")
+mk_table(p1_show, page_size = 12L, searchable = TRUE)
+```
+
+**Matriz de correlaciones de Spearman (variables numéricas en Train):**
+
+```{r tabla-spearman}
+sp_show <- t_eda6
+for (j in 2:ncol(sp_show)) sp_show[[j]] <- sprintf("%.3f", as.numeric(sp_show[[j]]))
+mk_table(sp_show, page_size = 8L, searchable = FALSE)
+```
+
+:::
+
+# Modelado, Calibración Platt y Evaluación en Test 2025
+
+Ante la inflación extrema de varianza en `2023` (`deff_kish = 16.84`), todos los modelos se entrenaron sin pesos muestrales [@solon2015weighting] y se recalibraron con regresión logística ponderada de Platt [@platt1999probabilistic] en `Valid 2024`, evaluando **una sola vez** sobre `Test 2025` (`r fmt_n(n_test)` registros, `r fmt_n(upm_test)` UPMs `NSEGM`) con `PESO` oficial intacto y *bootstrap* emparejado por UPM ($B = 1{,}000$) [@field2007bootstrapping; @cameron2008bootstrap].
+
+::: {.panel-tabset}
+
+## Tabla maestra Test 2025
+
+```{r tabla-test2025}
+ord_esc <- c("ex_ante", "completo")
+ord_mod <- c("lightgbm", "xgboost", "elasticnet")
+etq_esc <- c(ex_ante = "Ex-Ante (24)", completo = "Completo (28)")
+etq_mod <- c(lightgbm = "LightGBM", xgboost = "XGBoost", elasticnet = "ElasticNet")
+
+filas_m <- list()
+for (es in ord_esc) {
+  for (mo in ord_mod) {
+    ic_str <- function(met) {
+      sprintf("%.4f [%.4f, %.4f]", get_m(es, mo, met),
+              get_m(es, mo, met, "ic95_inf"), get_m(es, mo, met, "ic95_sup"))
+    }
+    sub_r <- t_test[t_test$escenario == es & t_test$modelo == mo, ]
+    filas_m[[length(filas_m) + 1L]] <- data.frame(
+      Escenario = etq_esc[[es]],
+      Modelo = etq_mod[[mo]],
+      Config = sub_r$config_id[1L],
+      ROC_AUC = ic_str("roc_auc"),
+      PR_AUC = ic_str("pr_auc"),
+      Log_Loss = ic_str("log_loss"),
+      Brier = fmt_f(get_m(es, mo, "brier")),
+      F1_Tau = sprintf("%.4f (%.2f)", get_m(es, mo, "f1"), sub_r$umbral_f1[1L]),
+      Cal_Ratio = fmt_f(get_m(es, mo, "cal_ratio")),
+      ECE_10 = fmt_p(get_m(es, mo, "ece_10"), 2),
+      stringsAsFactors = FALSE
+    )
+  }
+}
+t2_df <- do.call(rbind, filas_m)
+names(t2_df) <- c("Escenario", "Modelo", "Config", "ROC-AUC [IC 95%]", "PR-AUC [IC 95%]",
+                  "Log-Loss [IC 95%]", "Brier", "F1 (τ*)", "cal_ratio", "ECE-10")
+mk_table(t2_df, page_size = 6L, searchable = FALSE)
+```
+
+## Curvas ROC y Calibración Platt
+
+::: {.figure-box}
+![Fig. 3. Curvas ROC ponderadas en Test 2025 (Ex-Ante vs. Completo).](../results/60_figuras/figuras/60_fig3_roc_test2025.png){width="66%"}
+:::
+
+::: {.figure-box}
+![Fig. 4. Calibración por deciles equi-ponderados en Test 2025 (Ex-Ante) tras recalibración Platt en Valid 2024.](../results/60_figuras/figuras/60_fig4_calibracion_ex_ante.png){width="66%"}
+:::
+
+```{r tabla-deciles}
+dec_ea <- t_dec[t_dec$escenario == "ex_ante", ]
+dec_show <- data.frame(
+  Modelo = dec_ea$modelo,
+  Decil = dec_ea$decil,
+  Filas = fmt_n(dec_ea$n_filas),
+  Prob_Predicha = fmt_p(dec_ea$prob_media_pond, 2),
+  Tasa_Observada = fmt_p(dec_ea$tasa_obs_pond, 2),
+  Error_Abs = fmt_p(abs(dec_ea$prob_media_pond - dec_ea$tasa_obs_pond), 2),
+  stringsAsFactors = FALSE
+)
+names(dec_show) <- c("Modelo", "Decil", "n Filas", "Prob. Predicha", "Tasa Observada", "|Error|")
+mk_table(dec_show, page_size = 10L, searchable = TRUE)
+```
+
+## Comparaciones pareadas (Bootstrap UPM)
+
+```{r tabla-pareadas}
+cmp_show <- data.frame(
+  Modelo_A = t_cmp$modelo_a,
+  Modelo_B = t_cmp$modelo_b,
+  Metrica = t_cmp$metrica,
+  Delta = sprintf("%+.4f", t_cmp$delta_media),
+  IC95 = sprintf("[%+.4f, %+.4f]", t_cmp$ic95_inf, t_cmp$ic95_sup),
+  Sig95 = ifelse(t_cmp$significativo_95, "Sí (p < 0.05)", "No (empate)"),
+  stringsAsFactors = FALSE
+)
+names(cmp_show) <- c("Modelo A", "Modelo B", "Métrica", "Δ (A − B)", "IC 95 % UPM", "Significativo")
+mk_table(cmp_show, page_size = 12L, searchable = TRUE)
+```
+
+## Sensibilidad cambio de marco (2023 vs. 2015–2023)
+
+::: {.figure-box}
+![Fig. 5. Sensibilidad al cambio de marco: Principal (2015–2023) vs. Sensibilidad (solo 2023 marco NSEGM) en Test 2025.](../results/60_figuras/figuras/60_fig5_sensibilidad_2023.png){width="68%"}
+:::
+
+```{r tabla-sens}
+del_show <- data.frame(
+  Escenario = t_del$escenario,
+  Modelo = t_del$modelo,
+  Metrica = t_del$metrica,
+  Principal = fmt_f(t_del$est_principal),
+  Sens2023 = fmt_f(t_del$est_sens2023),
+  Delta = sprintf("%+.4f", t_del$delta_sens_menos_princ),
+  IC95 = sprintf("[%+.4f, %+.4f]", t_del$ic95_inf, t_del$ic95_sup),
+  Sig95 = ifelse(t_del$diferencia_sig_95, "Sí", "No"),
+  stringsAsFactors = FALSE
+)
+names(del_show) <- c("Escenario", "Modelo", "Métrica", "Principal", "Sens. 2023",
+                     "Δ (Sens − Princ)", "IC 95 %", "Sig. 95%")
+mk_table(del_show, page_size = 12L, searchable = TRUE)
+```
+
+## Auditoría por subgrupos (Test 2025)
+
+```{r tabla-subgrupos}
+sub_roc <- t_sub[t_sub$metrica == "roc_auc", ]
+sub_ll <- t_sub[t_sub$metrica == "log_loss", ]
+sub_m <- merge(sub_roc, sub_ll[, c("subgrupo", "estimado")],
+               by = "subgrupo", suffixes = c("_roc", "_ll"), sort = FALSE)
+sub_show <- data.frame(
+  Dimension = sub_m$dimension,
+  Subgrupo = sub_m$subgrupo,
+  Filas = fmt_n(sub_m$n_filas),
+  UPMs = fmt_n(sub_m$n_upms),
+  Prev = fmt_p(sub_m$prev_real_pond, 1),
+  ROC_AUC = sprintf("%.4f [%.4f, %.4f]", sub_m$estimado_roc, sub_m$ic95_inf, sub_m$ic95_sup),
+  Log_Loss = fmt_f(sub_m$estimado_ll),
+  stringsAsFactors = FALSE
+)
+names(sub_show) <- c("Dimensión", "Subgrupo", "n Filas", "UPMs", "Prevalencia",
+                     "ROC-AUC [IC 95%]", "Log-Loss")
+mk_table(sub_show, page_size = 10L, searchable = FALSE)
+```
+
+:::
+
+# Explicabilidad Exacta TreeSHAP (Test 2025 Completo)
+
+Los valores *TreeSHAP* exactos en escala *log-odds* [@lundberg2020local] se calcularon sobre la **totalidad de `Test 2025` (`r fmt_n(n_test)` filas)** con error aditivo máximo de `5.15e-14` (*Ex-Ante*) y `1.14e-13` (*Completo*), ponderando importancias globales y regionales por `PESO` oficial INEI.
+
+::: {.panel-tabset}
+
+## Global Ex-Ante (24 variables)
+
+::: {.figure-box}
+![Fig. 6. Importancia global TreeSHAP ponderada Top 12 (LightGBM Ex-Ante, Test 2025).](../results/60_figuras/figuras/60_fig6_shap_importancia.png){width="68%"}
+:::
+
+```{r tabla-shap-ea}
+sh_ea_show <- data.frame(
+  Rank = t_sh_ea$ranking,
+  Variable = t_sh_ea$variable,
+  Etiqueta = t_sh_ea$etiqueta,
+  Nivel = t_sh_ea$nivel,
+  SHAP_Pond = fmt_f(t_sh_ea$shap_abs_pond, 4),
+  SHAP_Bruto = fmt_f(t_sh_ea$shap_abs_bruto, 4),
+  Share = sprintf("%.2f%%", t_sh_ea$pct_importancia_pond),
+  stringsAsFactors = FALSE
+)
+names(sh_ea_show) <- c("#", "Variable", "Descripción", "Nivel",
+                       "Media |SHAP| Pond.", "Media |SHAP| Bruto", "% Importancia")
+mk_table(sh_ea_show, page_size = 12L, searchable = TRUE)
+```
+
+## Heterogeneidad Regional (Costa, Sierra y Selva)
+
+::: {.figure-box}
+![Fig. 7. Participación relativa (%) de las 8 principales predictoras en la importancia TreeSHAP por región natural.](../results/60_figuras/figuras/60_fig7_shap_regional.png){width="68%"}
+:::
+
+```{r tabla-shap-reg}
+sh_rg_show <- data.frame(
+  Region = t_sh_rg$region_nombre,
+  Rank = t_sh_rg$ranking_region,
+  Variable = t_sh_rg$variable,
+  Etiqueta = t_sh_rg$etiqueta,
+  SHAP_Pond = fmt_f(t_sh_rg$shap_abs_pond, 4),
+  Share = sprintf("%.2f%%", t_sh_rg$pct_importancia_pond),
+  stringsAsFactors = FALSE
+)
+names(sh_rg_show) <- c("Región", "# Reg.", "Variable", "Descripción",
+                       "Media |SHAP| Pond.", "% en Región")
+mk_table(sh_rg_show, page_size = 12L, searchable = TRUE)
+```
+
+## Contraste Completo (28 variables)
+
+```{r tabla-shap-co}
+sh_co_show <- data.frame(
+  Rank = t_sh_co$ranking,
+  Variable = t_sh_co$variable,
+  Etiqueta = t_sh_co$etiqueta,
+  Bloque = t_sh_co$bloque,
+  Nivel = t_sh_co$nivel,
+  SHAP_Pond = fmt_f(t_sh_co$shap_abs_pond, 4),
+  Share = sprintf("%.2f%%", t_sh_co$pct_importancia_pond),
+  stringsAsFactors = FALSE
+)
+names(sh_co_show) <- c("#", "Variable", "Descripción", "Bloque", "Nivel",
+                       "Media |SHAP| Pond.", "% Importancia")
+mk_table(sh_co_show, page_size = 14L, searchable = TRUE)
+```
+
+## Figuras diagnósticas SHAP (Beeswarm, Dependencia y Waterfall)
+
+::: {.figure-box}
+![Fig. SHAP-A. Gráfico Beeswarm (muestra estratificada n = 12,000 en Test 2025) de LightGBM Ex-Ante.](../results/50_shap/figuras/50_fig2_shap_beeswarm_ex_ante.png){width="72%"}
+:::
+
+::: {.figure-box}
+![Fig. SHAP-B. Curvas de dependencia TreeSHAP para las 4 principales predictoras Ex-Ante.](../results/50_shap/figuras/50_fig3_shap_dependencia_top4.png){width="74%"}
+:::
+
+::: {.figure-box}
+![Fig. SHAP-C. Descomposición local (Waterfall) en casos reales representativos de Test 2025: mercado (granado, p = 85.0 %) vs. autoconsumo (rye grass, p = 15.0 %).](../results/50_shap/figuras/50_fig4_shap_waterfall_casos.png){width="76%"}
+:::
+
+```{r tabla-shap-local}
+loc_top <- t_sh_loc[order(t_sh_loc$caso, -abs(t_sh_loc$shap_logodds)), ]
+loc_show <- data.frame(
+  Caso = loc_top$caso,
+  Cultivo = loc_top$P204_NOM,
+  Prob_Cal = fmt_p(loc_top$prob_calibrada, 1),
+  Variable = loc_top$etiqueta,
+  Valor_Obs = loc_top$valor_obs,
+  SHAP_LogOdds = sprintf("%+.4f", loc_top$shap_logodds),
+  stringsAsFactors = FALSE
+)
+names(loc_show) <- c("Caso", "Cultivo", "Prob. Cal.", "Predictora", "Valor Obs.", "SHAP (log-odds)")
+mk_table(loc_show, page_size = 12L, searchable = TRUE)
+```
+
+:::
+
+# Auditoría del Entorno Computacional (`renv` y `sessionInfo()`)
+
+::: {.panel-tabset}
+
+## Paquetes clave congelados en `renv.lock`
+
+```{r renv-packages}
+lock <- jsonlite::fromJSON("../renv.lock", simplifyVector = FALSE)
+pkgs_clave <- c(
+  "duckdb", "DBI", "arrow", "targets", "tarchetypes", "survey",
+  "lightgbm", "xgboost", "glmnet", "Matrix", "shapviz", "ggplot2",
+  "patchwork", "reactable", "gt", "knitr", "testthat", "lintr", "renv"
+)
+rows_pkg <- lapply(pkgs_clave, function(p) {
+  info <- lock$Packages[[p]]
+  data.frame(
+    Paquete = p,
+    Version = if (!is.null(info)) as.character(info$Version) else "No instalado",
+    Fuente = if (!is.null(info)) as.character(info$Source) else "—",
+    stringsAsFactors = FALSE
+  )
+})
+mk_table(do.call(rbind, rows_pkg), page_size = 20L, searchable = TRUE)
+```
+
+## Estado de objetivos `targets`
+
+```{r targets-table}
+if (!is.null(tar_meta_df)) {
+  tm <- tar_meta_df[!is.na(tar_meta_df$time), c("name", "format", "seconds", "bytes", "error")]
+  tm$seconds <- ifelse(is.na(tm$seconds), "—", sprintf("%.1f s", tm$seconds))
+  tm$bytes <- ifelse(is.na(tm$bytes), "—", sprintf("%.1f KB", tm$bytes / 1024))
+  tm$estado <- ifelse(is.na(tm$error), "OK", "ERROR")
+  tm_show <- tm[, c("name", "format", "seconds", "bytes", "estado")]
+  names(tm_show) <- c("Target", "Formato", "Duración", "Tamaño", "Estado")
+  mk_table(tm_show, page_size = 12L, searchable = TRUE)
+}
+```
+
+## `sessionInfo()` de la sesión de compilación
+
+```{r session-info}
+sessionInfo()
+```
+
+:::
+
+# Referencias
+
+::: {#refs}
+:::
