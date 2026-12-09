@@ -56,3 +56,7 @@ diagnosticos/cache_pdfs/
 *.parquet
 *.rds
 *.ubj
+
+# --- Dashboard Shiny autocontenido para Posit Connect Cloud (< 5 MB) ---
+!app/data/
+!app/data/**

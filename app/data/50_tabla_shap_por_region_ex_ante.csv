@@ -1,0 +1,73 @@
+"REGION","region_nombre","variable","etiqueta","shap_abs_pond","pct_importancia_pond","ranking_region"
+1,"Costa","P240","Uso de plaguicidas (cultivo)",0.659987273090862,19.9326331440445,1
+1,"Costa","P238","Uso de fertilizantes (cultivo)",0.473016752464792,14.2858351702942,2
+1,"Costa","P208","Conducción espacial",0.450965945013203,13.6198667897161,3
+1,"Costa","P204_TIPO","Tipo de cultivo",0.32386406801618,9.78119415253581,4
+1,"Costa","P214","Semilla certificada",0.205799392159496,6.21545892236901,5
+1,"Costa","CCDD","Departamento (CCDD)",0.197088766360631,5.95238459414645,6
+1,"Costa","REGION","Región natural",0.186868003805945,5.64370180773323,7
+1,"Costa","P104_SUP_ha","Superficie total UA (ha)",0.171334407683859,5.17456325683472,8
+1,"Costa","P212","Procedencia del agua (riego)",0.120938055583409,3.65251572777872,9
+1,"Costa","P236","Uso de abono (cultivo)",0.08832774463588,2.66763406212752,10
+1,"Costa","P213","Sistema de riego",0.0751230075638322,2.26883064492215,11
+1,"Costa","NUM_PARCELAS","Número de parcelas (UA)",0.0703436622132356,2.12448704705852,12
+1,"Costa","P1105","Nivel educativo del titular",0.0623040295855031,1.88167774706855,13
+1,"Costa","P101","Experiencia agrícola (años)",0.0503245170300121,1.51987799918129,14
+1,"Costa","P1104_A","Edad del titular (años)",0.0424851652193897,1.28311748863925,15
+1,"Costa","P901","Crédito agrícola (12 meses)",0.0387790355925794,1.17118666020142,16
+1,"Costa","P301A_3","Rotación de cultivos (UA)",0.0286295770762231,0.864657365674592,17
+1,"Costa","P1106","Lengua materna del titular",0.0185547256904527,0.560381321512626,18
+1,"Costa","P111_1","Tenencia propia (UA)",0.0162480926956241,0.49071744895256,19
+1,"Costa","P1103","Sexo del titular",0.011333048424389,0.342275534479797,20
+1,"Costa","P801","Asociatividad (UA)",0.00751066909337727,0.226833785753914,21
+1,"Costa","P701","Capacitación (últimos 3 años)",0.00445169345899739,0.134448005599225,22
+1,"Costa","P704","Asistencia técnica (3 años)",0.00418152450546276,0.126288486685328,23
+1,"Costa","P905","Seguro agropecuario",0.00263009211589601,0.0794328366904455,24
+2,"Sierra","P204_TIPO","Tipo de cultivo",0.458485221998959,14.640288835548,1
+2,"Sierra","P240","Uso de plaguicidas (cultivo)",0.446113284246903,14.2452297726717,2
+2,"Sierra","CCDD","Departamento (CCDD)",0.399161266390317,12.7459642132819,3
+2,"Sierra","P238","Uso de fertilizantes (cultivo)",0.33728212359922,10.7700476953885,4
+2,"Sierra","REGION","Región natural",0.329679067274206,10.5272679169131,5
+2,"Sierra","P208","Conducción espacial",0.253525542423394,8.09554373875958,6
+2,"Sierra","P104_SUP_ha","Superficie total UA (ha)",0.188389996899422,6.01564420399527,7
+2,"Sierra","NUM_PARCELAS","Número de parcelas (UA)",0.113245650072543,3.61614496363242,8
+2,"Sierra","P214","Semilla certificada",0.0958281752273459,3.0599724845985,9
+2,"Sierra","P212","Procedencia del agua (riego)",0.0913809941878565,2.91796569397996,10
+2,"Sierra","P213","Sistema de riego",0.0793083600759189,2.53246395494015,11
+2,"Sierra","P236","Uso de abono (cultivo)",0.050930949226301,1.62632026413137,12
+2,"Sierra","P101","Experiencia agrícola (años)",0.0475615642856241,1.51872951450025,13
+2,"Sierra","P1105","Nivel educativo del titular",0.0450141253772906,1.43738503572663,14
+2,"Sierra","P1104_A","Edad del titular (años)",0.0434221635328853,1.38655072286557,15
+2,"Sierra","P901","Crédito agrícola (12 meses)",0.0401720552948892,1.28276870096397,16
+2,"Sierra","P1106","Lengua materna del titular",0.0362275433864495,1.15681307385993,17
+2,"Sierra","P301A_3","Rotación de cultivos (UA)",0.0300071805296678,0.958185278424884,18
+2,"Sierra","P1103","Sexo del titular",0.0166047029050154,0.530219154061286,19
+2,"Sierra","P111_1","Tenencia propia (UA)",0.0113069181431937,0.361050999058439,20
+2,"Sierra","P801","Asociatividad (UA)",0.00583802851380496,0.186419146291401,21
+2,"Sierra","P701","Capacitación (últimos 3 años)",0.00463227727646101,0.1479172589207,22
+2,"Sierra","P905","Seguro agropecuario",0.00406414529992424,0.129775744572768,23
+2,"Sierra","P704","Asistencia técnica (3 años)",0.00348653698061023,0.111331632913719,24
+3,"Selva","REGION","Región natural",0.793824184162139,20.4416895991,1
+3,"Selva","P204_TIPO","Tipo de cultivo",0.589129003910105,15.170603859176,2
+3,"Selva","P240","Uso de plaguicidas (cultivo)",0.494898344301301,12.7440792799649,3
+3,"Selva","P208","Conducción espacial",0.424867491929741,10.9407215905657,4
+3,"Selva","P238","Uso de fertilizantes (cultivo)",0.414173112033691,10.6653316507635,5
+3,"Selva","CCDD","Departamento (CCDD)",0.370065264415622,9.52951474334009,6
+3,"Selva","P104_SUP_ha","Superficie total UA (ha)",0.161434089972454,4.15707359862454,7
+3,"Selva","P236","Uso de abono (cultivo)",0.112588447064658,2.89925418406044,8
+3,"Selva","P214","Semilla certificada",0.102711820989896,2.64492214362285,9
+3,"Selva","NUM_PARCELAS","Número de parcelas (UA)",0.0694618233146166,1.78870467732551,10
+3,"Selva","P212","Procedencia del agua (riego)",0.0492234788304346,1.26754903077392,11
+3,"Selva","P101","Experiencia agrícola (años)",0.0476002617289664,1.22574972457719,12
+3,"Selva","P213","Sistema de riego",0.0460161043687768,1.18495624199098,13
+3,"Selva","P1104_A","Edad del titular (años)",0.0432509855806159,1.11375193617623,14
+3,"Selva","P1105","Nivel educativo del titular",0.0423266275586093,1.08994888237505,15
+3,"Selva","P301A_3","Rotación de cultivos (UA)",0.0320504942193201,0.825329169103866,16
+3,"Selva","P1106","Lengua materna del titular",0.0284383318370211,0.732312725823748,17
+3,"Selva","P901","Crédito agrícola (12 meses)",0.0172376227693581,0.443884352615827,18
+3,"Selva","P111_1","Tenencia propia (UA)",0.0141633090109411,0.364717997100804,19
+3,"Selva","P801","Asociatividad (UA)",0.0092006764063738,0.23692572606536,20
+3,"Selva","P1103","Sexo del titular",0.00778185317744989,0.200389746662984,21
+3,"Selva","P701","Capacitación (últimos 3 años)",0.00633532817121952,0.163140421479087,22
+3,"Selva","P704","Asistencia técnica (3 años)",0.00429783833624463,0.1106732182887,23
+3,"Selva","P905","Seguro agropecuario",0.00228246366062838,0.0587755004227247,24
