@@ -3,7 +3,7 @@
 | Campo | Detalle |
 |---|---|
 | **Documento** | `docs/DECISIONES_VARIABLES_ENA.md` (especificación oficial del Paso 1) |
-| **Versión** | 1.2.6 — 2026-12-07 |
+| **Versión** | 1.2.7 — 2026-12-08 |
 | **Estado** | APROBADO (salvo los puntos marcados como **PENDIENTE** en la Sección 10) |
 | **Rol** | Fuente única de verdad para: (1) reconstruir `R/01`–`R/02`, (2) la nueva arquitectura, (3) el anexo de trazabilidad del artículo |
 | **Evidencia de respaldo** | Todos en `diagnosticos/`: `INFORME_REVISION_VARIABLES.md`, `INFORME_VERIFICACION_PIPELINE.md`, `INFORME_CUESTIONARIOS_FICHAS.md`, `INFORME_FILTRO_50HA_Y_P146.md`, `INFORME_DIAGNOSTICO_INGESTA.md`, `INFORME_DIAGNOSTICO_C09.md`, `INFORME_4_3A_PREARMONIZACION.md`, `INFORME_4_5_DIAG.md` y sus salidas en `diagnosticos/salidas/` |
@@ -246,3 +246,4 @@
 | 1.2.4 | 2026-12-07 | Paso 6 (`R/30_eda.R` + `R/utils_viz.R`): diseño `survey` oficial sobre Train (`ids = ~UPM_GRUPO, strata = ~ANIO, weights = ~PESO, nest = TRUE`, 0 lonely PSUs), tablas descriptivas ponderadas y pack completo de 5 figuras publicables PNG 300 dpi + PDF (§6). |
 | 1.2.5 | 2026-12-07 | Cierre de P3 y protocolo Paso 7 (`R/40_modelos.R`–`R/43_sensibilidad.R`): entrenamiento sin pesos (`W4_sin_peso`) con evaluación ponderada por `PESO` oficial y recalibración Platt + umbral F1 en `Valid 2024`; 3 familias (`LightGBM`, `XGBoost`, `ElasticNet`) × 2 escenarios (`ex_ante`, `completo`) + sensibilidad 2023; bootstrap UPM (`B = 1,000`, `semilla_global = 42`) en Test 2025; ejecución serial con `6` hilos (§10). |
 | 1.2.6 | 2026-12-07 | Paso 8 (`R/50_shap.R` + `R/51_shap_figuras.R`): explicabilidad TreeSHAP exacto (`type = "contrib"`) + `shapviz` sobre el ganador Ex-Ante (`LightGBM`, `ROC-AUC = 0.8461`) y tabla comparativa de `LightGBM Completo` (`ROC-AUC = 0.8997`), con importancia global y por región ponderadas por `PESO` oficial sobre todo `Test 2025` (`151,783` filas) y 4 figuras publicables (`PNG 300 dpi + PDF`; muestra visual `n = 12,000`, `semilla_global = 42`). Interpretación estrictamente asociativa/predictiva (no causal). |
+| 1.2.7 | 2026-12-08 | Paso 9 (`R/60_figuras.R`): auditoría de desempeño por subgrupos en `Test 2025` (`LightGBM Ex-Ante` por `REGION` y `P204_TIPO` con bootstrap UPM `B = 1,000`, `semilla_global = 42`) y 4 figuras finales comparativas de resultados (`ROC/PR`, calibración por deciles, sensibilidad 2023 y subgrupos) en `results/60_figuras/` (`PNG 300 dpi + PDF`) sin reentrenar modelos. |
