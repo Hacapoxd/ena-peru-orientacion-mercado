@@ -1,4 +1,4 @@
-# Tests unitarios para Etapa 60 (R/60_figuras.R — 6 figuras individuales IEEE) — DEC v1.2.8
+# Tests unitarios para Etapa 60 (R/60_figuras.R — 7 figuras individuales IEEE) — DEC v1.2.8
 
 source(here::here("R/utils_io.R"))
 source(here::here("R/utils_viz.R"))
@@ -6,7 +6,7 @@ source(here::here("R/40_modelos.R"))
 source(here::here("R/42_evaluacion.R"))
 source(here::here("R/60_figuras.R"))
 
-test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV y 6 PNG+PDF", {
+test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV y 7 PNG+PDF", {
   tmp <- tempfile("fig60_")
   dir.create(tmp, recursive = TRUE)
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
@@ -72,6 +72,7 @@ test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV
   f_eda_serie <- file.path(tmp, "eda_serie.csv")
   f_eda_geo <- file.path(tmp, "eda_geo.csv")
   f_shap <- file.path(tmp, "shap.csv")
+  f_shap_reg <- file.path(tmp, "shap_reg.csv")
   utils::write.csv(tibble::tibble(
     ANIO = c(2019L, 2021L, 2022L, 2023L),
     MARCO = c("CONGLOMERADO", "CONGLOMERADO", "CONGLOMERADO", "NSEGM"),
@@ -94,6 +95,14 @@ test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV
     shap_abs_pond = c(0.48, 0.46, 0.39, 0.05),
     pct_importancia_pond = c(34.8, 33.3, 28.3, 3.6)
   ), f_shap, row.names = FALSE)
+  utils::write.csv(tibble::tibble(
+    REGION = rep(1:3, each = 4L),
+    region_nombre = rep(c("Costa", "Sierra", "Selva"), each = 4L),
+    variable = rep(c("P240", "P204_TIPO", "REGION", "P1105"), 3L),
+    etiqueta = rep(c("Plaguicidas", "Tipo cultivo", "Región", "Educación"), 3L),
+    shap_abs_pond = c(0.66, 0.32, 0.18, 0.06, 0.45, 0.46, 0.33, 0.04, 0.49, 0.59, 0.79, 0.03),
+    pct_importancia_pond = c(20, 10, 6, 2, 14, 15, 11, 1.4, 13, 15, 20, 1)
+  ), f_shap_reg, row.names = FALSE)
 
   r_ea <- rutas_princ[grepl("42_ex_ante_lightgbm_", rutas_princ)]
   f_sub <- calcular_subgrupos_test2025(
@@ -106,11 +115,11 @@ test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV
     rutas_eval_principal = rutas_princ,
     rutas_resumen_test = c(f_res_met, f_res_dec),
     rutas_resumen_sens = f_res_sens,
-    rutas_shap = f_shap,
+    rutas_shap = c(f_shap, "d_co", f_shap_reg),
     dir_out = file.path(tmp, "fig"),
     cfg = cfg
   )
-  expect_length(r_figs, 12L)
+  expect_length(r_figs, 14L)
   expect_true(all(file.exists(r_figs)))
   expect_true(all(file.info(r_figs)$size > 1000))
 })

@@ -10,8 +10,8 @@
 
 | Archivo | Propósito | MD5 |
 |---|---|---|
-| `paper/paper.qmd` | Fuente reproducible Quarto en español (100 % dinámico desde `results/`) | `C026E40B454317CDBF7C37A1E8B1B4BE` |
-| `paper/paper.docx` | Manuscrito IEEE A4 doble columna listo y editable en Word | `CF2C0B458F4AEFB36939DF7479BE2BC5` |
+| `paper/paper.qmd` | Fuente reproducible Quarto en español (100 % dinámico desde `results/`) | `1E80D38A42FFC853A9D67DE3A980589A` |
+| `paper/paper.docx` | Manuscrito IEEE A4 doble columna listo y editable en Word | `78A992E46FC424939FADF3538F912A11` |
 | `paper/refs.bib` | Base bibliográfica BibTeX (49 entradas verificadas; 46 citadas `[1]`–`[46]`) | `3DB1CE1A42C5027A65D8C2F5A24876E7` |
 | `paper/ieee.csl` | Estilo oficial de citación IEEE CSL | — |
 | `paper/ieee_template.docx` | Plantilla oficial IEEE proporcionada por el usuario (intacta) | — |
@@ -23,15 +23,16 @@
 
 - **Apertura limpia en Microsoft Word:** `WORD_OPEN_OK = TRUE` (0 avisos de corrupción).
 - **Extensión total:** **8 páginas exactas** (dentro del límite requerido de 8–9 páginas incluyendo referencias, **sin anexos**).
-- **Conteo de palabras:** `6,202` palabras (incluyendo tablas, leyendas y 46 referencias IEEE).
+- **Conteo de palabras:** `6,238` palabras (incluyendo tablas, leyendas y 46 referencias IEEE).
 - **Tablas:** 4 objetos tabla (bloque de 3 autores + **Tabla I** perfil EDA ponderado + **Tabla II** evaluación completa Test 2025 a ancho completo + **Tabla III** auditoría por subgrupos), construidas en OpenXML IEEE booktabs con anchos fijos y `<w:cantSplit/>` para evitar cortes de página o palabras partidas.
-- **Figuras embebidas:** **6 figuras individuales de un solo panel** a 300 DPI (`60_fig1` a `60_fig6` desde `results/60_figuras/figuras/`):
+- **Figuras embebidas:** **7 figuras individuales de un solo panel** a 300 DPI (`60_fig1` a `60_fig7` desde `results/60_figuras/figuras/`):
   1. `Fig. 1`: Serie temporal ponderada en *Train* (2015–2023) con IC 95 % (`survey`).
   2. `Fig. 2`: Brecha departamental y regional ponderada en *Train* (2015–2023).
   3. `Fig. 3`: Curvas ROC ponderadas en *Test* 2025 (*Ex-Ante* vs. *Completo*).
   4. `Fig. 4`: Calibración probabilística por deciles equi-ponderados en *Test* 2025 (*Ex-Ante*).
   5. `Fig. 5`: Análisis de sensibilidad al cambio de marco muestral (Principal 2015–2023 vs. Sensibilidad 2023).
   6. `Fig. 6`: Importancia global *TreeSHAP* ponderada Top 12 en *Test* 2025 (*LightGBM Ex-Ante*).
+  7. `Fig. 7`: Participación relativa (%) de las 8 principales predictoras en la importancia *TreeSHAP* ponderada por región natural (*Costa*, *Sierra* y *Selva*) en *Test* 2025.
 - **Auditoría XML de fugas:**
   - Citas sin resolver (`[?]` o `@clave`): **0**.
   - Fugas de código R en texto (`` `r ``): **0**.

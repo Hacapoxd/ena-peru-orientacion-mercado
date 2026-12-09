@@ -1,4 +1,4 @@
-# Etapa 60 (Paso 9): Subgrupos Test 2025 y 6 figuras individuales formato columna IEEE
+# Etapa 60 (Paso 9): Subgrupos Test 2025 y 7 figuras individuales formato columna IEEE
 # Referencias: docs/DECISIONES_VARIABLES_ENA.md v1.2.8; paleta única en R/utils_viz.R
 # Regla estricta: 1 solo panel por imagen (sin facets/patchwork), listas para IEEE doble columna.
 
@@ -265,7 +265,48 @@ interno_fig_ieee_shap <- function(tab_shap) {
     tema_ena(base_size = 8.8)
 }
 
-# Orquestador de las 6 figuras individuales formato columna IEEE (PNG 300 dpi + PDF)
+interno_fig_ieee_shap_regional <- function(tab_shap, tab_shap_reg) {
+  pal <- paleta_ena()
+  top8 <- utils::head(tab_shap[order(-tab_shap$shap_abs_pond), ], 8L)
+  df <- tab_shap_reg[tab_shap_reg$variable %in% top8$variable, , drop = FALSE]
+  df$etq_y <- factor(df$etiqueta, levels = rev(top8$etiqueta))
+  df$region_nombre <- factor(df$region_nombre, levels = c("Costa", "Sierra", "Selva"))
+  df$pct_prop <- df$pct_importancia_pond / 100
+
+  rng <- stats::aggregate(pct_prop ~ etq_y, data = df, FUN = function(z) c(min(z), max(z)))
+  rng_df <- data.frame(
+    etq_y = rng$etq_y,
+    x_min = rng$pct_prop[, 1L],
+    x_max = rng$pct_prop[, 2L]
+  )
+  cols_r <- c("Costa" = pal[["costa"]], "Sierra" = pal[["sierra"]], "Selva" = pal[["selva"]])
+  shps_r <- c("Costa" = 16L, "Sierra" = 17L, "Selva" = 15L)
+
+  ggplot2::ggplot(df, ggplot2::aes(x = pct_prop, y = etq_y)) +
+    ggplot2::geom_segment(
+      data = rng_df,
+      ggplot2::aes(x = x_min, xend = x_max, y = etq_y, yend = etq_y),
+      colour = "#9CA3AF", linewidth = 0.75, inherit.aes = FALSE
+    ) +
+    ggplot2::geom_point(
+      ggplot2::aes(colour = region_nombre, shape = region_nombre),
+      size = 2.7
+    ) +
+    ggplot2::scale_colour_manual(values = cols_r) +
+    ggplot2::scale_shape_manual(values = shps_r) +
+    ggplot2::scale_x_continuous(
+      labels = scales::percent_format(accuracy = 1),
+      limits = c(0, 0.22),
+      breaks = seq(0, 0.20, by = 0.05)
+    ) +
+    ggplot2::labs(
+      x = "Participación en la importancia TreeSHAP regional (%)",
+      y = NULL, colour = "Región", shape = "Región"
+    ) +
+    tema_ena(base_size = 8.8)
+}
+
+# Orquestador de las 7 figuras individuales formato columna IEEE (PNG 300 dpi + PDF)
 generar_figuras_resultados <- function(rutas_eda_tablas,
                                        rutas_eval_principal,
                                        rutas_resumen_test,
@@ -278,7 +319,7 @@ generar_figuras_resultados <- function(rutas_eda_tablas,
   checkmate::assert_character(rutas_eval_principal, min.len = 4L, any.missing = FALSE)
   checkmate::assert_character(rutas_resumen_test, min.len = 2L, any.missing = FALSE)
   checkmate::assert_character(rutas_resumen_sens, min.len = 1L, any.missing = FALSE)
-  checkmate::assert_character(rutas_shap, min.len = 1L, any.missing = FALSE)
+  checkmate::assert_character(rutas_shap, min.len = 3L, any.missing = FALSE)
   if (is.null(cfg)) cfg <- leer_config(raiz = raiz)
 
   dest_dir <- if (is.null(dir_out)) {
@@ -294,6 +335,7 @@ generar_figuras_resultados <- function(rutas_eda_tablas,
   tab_dec <- utils::read.csv(rutas_resumen_test[[2L]], stringsAsFactors = FALSE)
   tab_sens <- utils::read.csv(rutas_resumen_sens[[1L]], stringsAsFactors = FALSE)
   tab_shap <- utils::read.csv(rutas_shap[[1L]], stringsAsFactors = FALSE)
+  tab_shap_reg <- utils::read.csv(rutas_shap[[3L]], stringsAsFactors = FALSE)
 
   r1 <- guardar_figura_ena(interno_fig_ieee_serie(tab_serie), dest_dir,
                            "60_fig1_serie_temporal", width = 4.8, height = 3.2)
@@ -307,8 +349,10 @@ generar_figuras_resultados <- function(rutas_eda_tablas,
                            "60_fig5_sensibilidad_2023", width = 4.9, height = 3.3)
   r6 <- guardar_figura_ena(interno_fig_ieee_shap(tab_shap), dest_dir,
                            "60_fig6_shap_importancia", width = 5.0, height = 3.7)
+  r7 <- guardar_figura_ena(interno_fig_ieee_shap_regional(tab_shap, tab_shap_reg), dest_dir,
+                           "60_fig7_shap_regional", width = 4.9, height = 3.2)
 
-  rutas <- c(r1, r2, r3, r4, r5, r6)
-  logger::log_info("Etapa 60 figuras IEEE OK: {length(rutas)} archivos (6 PNG + 6 PDF)")
+  rutas <- c(r1, r2, r3, r4, r5, r6, r7)
+  logger::log_info("Etapa 60 figuras IEEE OK: {length(rutas)} archivos (7 PNG + 7 PDF)")
   rutas
 }
