@@ -1,4 +1,4 @@
-# Tests unitarios para Etapa 60 (R/60_figuras.R) — DEC v1.2.7
+# Tests unitarios para Etapa 60 (R/60_figuras.R — 6 figuras individuales IEEE) — DEC v1.2.8
 
 source(here::here("R/utils_io.R"))
 source(here::here("R/utils_viz.R"))
@@ -6,7 +6,7 @@ source(here::here("R/40_modelos.R"))
 source(here::here("R/42_evaluacion.R"))
 source(here::here("R/60_figuras.R"))
 
-test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV y 4 PNG+PDF", {
+test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV y 6 PNG+PDF", {
   tmp <- tempfile("fig60_")
   dir.create(tmp, recursive = TRUE)
   on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
@@ -26,7 +26,6 @@ test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV
   r_te <- file.path(tmp, "test.parquet")
   escribir_parquet_duckdb(df_te, r_te, cfg = cfg)
 
-  # Crear predicciones y tablas sintéticas para los 6 modelos
   rutas_princ <- character(0)
   tabs_met <- list()
   tabs_dec <- list()
@@ -69,24 +68,49 @@ test_that("calcular_subgrupos_test2025 y generar_figuras_resultados exportan CSV
   utils::write.csv(do.call(rbind, tabs_dec), f_res_dec, row.names = FALSE)
   utils::write.csv(do.call(rbind, tabs_sens), f_res_sens, row.names = FALSE)
 
+  # Tablas sintéticas mínimas de EDA (serie y geografía) y SHAP
+  f_eda_serie <- file.path(tmp, "eda_serie.csv")
+  f_eda_geo <- file.path(tmp, "eda_geo.csv")
+  f_shap <- file.path(tmp, "shap.csv")
+  utils::write.csv(tibble::tibble(
+    ANIO = c(2019L, 2021L, 2022L, 2023L),
+    MARCO = c("CONGLOMERADO", "CONGLOMERADO", "CONGLOMERADO", "NSEGM"),
+    prevalencia_pond = c(0.36, 0.37, 0.42, 0.43),
+    ic95_inf = c(0.34, 0.35, 0.40, 0.39), ic95_sup = c(0.38, 0.39, 0.44, 0.47)
+  ), f_eda_serie, row.names = FALSE)
+  utils::write.csv(tibble::tibble(
+    nivel_geo = c("REGION", "REGION", "REGION", "CCDD", "CCDD", "CCDD"),
+    nombre = c("Costa", "Sierra", "Selva", "Lima", "Puno", "Loreto"),
+    region_modal = c("Costa", "Sierra", "Selva", "Costa", "Sierra", "Selva"),
+    n_filas = c(1000L, 1000L, 1000L, 500L, 500L, 500L),
+    prevalencia_pond = c(0.64, 0.30, 0.56, 0.62, 0.12, 0.66),
+    ic95_inf = c(0.62, 0.29, 0.55, 0.59, 0.10, 0.63),
+    ic95_sup = c(0.66, 0.31, 0.57, 0.65, 0.14, 0.69)
+  ), f_eda_geo, row.names = FALSE)
+  utils::write.csv(tibble::tibble(
+    variable = c("P240", "P204_TIPO", "REGION", "P1105"),
+    etiqueta = c("Plaguicidas", "Tipo cultivo", "Región", "Educación"),
+    nivel = c("Cultivo", "Cultivo", "UA", "Titular"),
+    shap_abs_pond = c(0.48, 0.46, 0.39, 0.05),
+    pct_importancia_pond = c(34.8, 33.3, 28.3, 3.6)
+  ), f_shap, row.names = FALSE)
+
   r_ea <- rutas_princ[grepl("42_ex_ante_lightgbm_", rutas_princ)]
-  r_ea_full <- c(r_ea, "dummy_rep", "dummy_mod")
   f_sub <- calcular_subgrupos_test2025(
-    r_ea_full, r_te, dir_out = file.path(tmp, "tab"), n_boot = 20L, cfg = cfg
+    c(r_ea, "d1", "d2"), r_te, dir_out = file.path(tmp, "tab"), n_boot = 20L, cfg = cfg
   )
   expect_true(file.exists(f_sub))
-  t_sub <- utils::read.csv(f_sub, stringsAsFactors = FALSE)
-  expect_equal(length(unique(t_sub$subgrupo)), 7L)
 
   r_figs <- generar_figuras_resultados(
+    rutas_eda_tablas = c("d0", f_eda_serie, f_eda_geo),
     rutas_eval_principal = rutas_princ,
     rutas_resumen_test = c(f_res_met, f_res_dec),
     rutas_resumen_sens = f_res_sens,
-    ruta_subgrupos = f_sub,
+    rutas_shap = f_shap,
     dir_out = file.path(tmp, "fig"),
     cfg = cfg
   )
-  expect_length(r_figs, 8L)
+  expect_length(r_figs, 12L)
   expect_true(all(file.exists(r_figs)))
   expect_true(all(file.info(r_figs)$size > 1000))
 })

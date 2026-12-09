@@ -12,13 +12,15 @@ out <- targets::tar_outdated()
 print(out)
 stopifnot(length(out) == 0L)
 
-cat("\n=== 2. Artefactos Etapa 60 (1 CSV + 4 PNG + 4 PDF = 9 archivos) ===\n")
+cat("\n=== 2. Artefactos Etapa 60 (1 CSV + 6 PNG + 6 PDF = 13 archivos IEEE) ===\n")
 f_tab <- "results/60_figuras/tablas/60_tabla_subgrupos_test2025.csv"
 f_base <- c(
-  "60_fig1_curvas_roc_pr_test2025",
-  "60_fig2_calibracion_test2025",
-  "60_fig3_sensibilidad_2023",
-  "60_fig4_subgrupos_test2025"
+  "60_fig1_serie_temporal",
+  "60_fig2_departamentos_regiones",
+  "60_fig3_roc_test2025",
+  "60_fig4_calibracion_ex_ante",
+  "60_fig5_sensibilidad_2023",
+  "60_fig6_shap_importancia"
 )
 f_figs <- as.vector(rbind(
   file.path("results/60_figuras/figuras", paste0(f_base, ".png")),

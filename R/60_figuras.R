@@ -1,6 +1,6 @@
-# Etapa 60 (Paso 9): Subgrupos Test 2025 y 4 figuras finales comparativas de resultados
-# Referencias: docs/DECISIONES_VARIABLES_ENA.md v1.2.7; paleta única en R/utils_viz.R
-# No reentrena modelos: lee exclusivamente salidas verificadas de Etapas 42 y 43.
+# Etapa 60 (Paso 9): Subgrupos Test 2025 y 6 figuras individuales formato columna IEEE
+# Referencias: docs/DECISIONES_VARIABLES_ENA.md v1.2.8; paleta única en R/utils_viz.R
+# Regla estricta: 1 solo panel por imagen (sin facets/patchwork), listas para IEEE doble columna.
 
 calcular_subgrupos_test2025 <- function(rutas_eval_ea,
                                         ruta_test,
@@ -76,7 +76,7 @@ calcular_subgrupos_test2025 <- function(rutas_eval_ea,
   f_out
 }
 
-interno_curvas_roc_pr <- function(ruta_pred, escenario, modelo, cfg, n_puntos = 220L) {
+interno_curvas_roc <- function(ruta_pred, escenario, modelo, cfg, n_puntos = 200L) {
   con <- interno_duckdb_memoria(cfg)
   on.exit(cerrar_duckdb(con), add = TRUE)
   crear_vista_parquet(con, "v_c60", ruta_pred)
@@ -85,220 +85,200 @@ interno_curvas_roc_pr <- function(ruta_pred, escenario, modelo, cfg, n_puntos = 
   y <- as.numeric(df$ORIENTACION_MERCADO[ord])
   w <- as.numeric(df$PESO[ord])
   p <- as.numeric(df$prob_calibrada[ord])
-
-  wy <- w * y
-  wn <- w * (1 - y)
   cambio <- c(which(p[-1L] != p[-length(p)]), length(p))
-  tp <- cumsum(wy)[cambio]
-  fp <- cumsum(wn)[cambio]
-  tpr <- c(0, tp / sum(wy))
-  fpr <- c(0, fp / sum(wn))
-  rec <- c(0, tp / sum(wy))
-  prec <- tp / pmax(tp + fp, 1e-15)
-  prec <- c(prec[1L], prec)
-
+  tpr <- c(0, cumsum(w * y)[cambio] / sum(w * y))
+  fpr <- c(0, cumsum(w * (1 - y))[cambio] / sum(w * (1 - y)))
   m <- length(tpr)
   idx <- unique(c(1L, round(seq(1, m, length.out = min(as.integer(n_puntos), m))), m))
-  tibble::tibble(
-    escenario = escenario, modelo = modelo,
-    fpr = fpr[idx], tpr = tpr[idx], recall = rec[idx], precision = prec[idx]
-  )
+  tibble::tibble(escenario = escenario, modelo = modelo, fpr = fpr[idx], tpr = tpr[idx])
 }
 
-interno_etq_modelos <- function() {
+interno_fig_ieee_serie <- function(tab_serie) {
   pal <- paleta_ena()
-  list(
-    mod = c(lightgbm = "LightGBM", xgboost = "XGBoost", elasticnet = "ElasticNet"),
-    esc = c(ex_ante = "Ex-Ante (24 vars)", completo = "Completo (28 vars)"),
-    cols = c("LightGBM" = pal[["mercado"]], "XGBoost" = pal[["costa"]],
-             "ElasticNet" = pal[["sierra"]]),
-    lts = c("LightGBM" = "solid", "XGBoost" = "dashed", "ElasticNet" = "dotdash")
-  )
+  df <- tab_serie
+  df$grp <- ifelse(df$ANIO <= 2019L, "a", ifelse(df$ANIO <= 2022L, "b", "c"))
+  df$marco <- ifelse(df$MARCO == "CONGLOMERADO", "CENAGRO (2015–2022)", "MIDAGRI (2023)")
+  df$etq <- sprintf("%.1f%%", 100 * df$prevalencia_pond)
+  y_min <- max(0, min(df$ic95_inf) - 0.05)
+  y_max <- min(1, max(df$ic95_sup) + 0.07)
+
+  ggplot2::ggplot(df, ggplot2::aes(x = ANIO, y = prevalencia_pond, colour = marco)) +
+    ggplot2::geom_vline(xintercept = 2022.5, linetype = "dashed", colour = pal[["alerta"]],
+                        linewidth = 0.55) +
+    ggplot2::geom_line(ggplot2::aes(group = grp), linewidth = 0.8) +
+    ggplot2::geom_errorbar(ggplot2::aes(ymin = ic95_inf, ymax = ic95_sup),
+                           width = 0.2, linewidth = 0.55) +
+    ggplot2::geom_point(size = 2.2) +
+    ggplot2::geom_text(ggplot2::aes(y = ic95_sup + 0.016, label = etq),
+                       size = 2.6, fontface = "bold", show.legend = FALSE) +
+    ggplot2::annotate("text", x = 2020, y = y_min + 0.015, label = "Sin ENA\n2020",
+                      size = 2.5, colour = pal[["neutro"]], fontface = "italic") +
+    ggplot2::annotate("text", x = 2022.35, y = y_max - 0.012, hjust = 1,
+                      label = "Cambio de marco", size = 2.5, colour = pal[["alerta"]],
+                      fontface = "italic") +
+    ggplot2::scale_colour_manual(
+      values = c("CENAGRO (2015–2022)" = pal[["primario"]],
+                 "MIDAGRI (2023)" = pal[["secundario"]])
+    ) +
+    ggplot2::scale_x_continuous(breaks = c(2015, 2016, 2017, 2018, 2019, 2021, 2022, 2023)) +
+    ggplot2::scale_y_continuous(labels = scales::percent_format(accuracy = 1),
+                                limits = c(y_min, y_max)) +
+    ggplot2::labs(x = "Año de encuesta", y = "Orientación al mercado (%)", colour = NULL) +
+    tema_ena(base_size = 9.0)
 }
 
-interno_fig60_roc_pr <- function(rutas_pred, tab_met, cfg) {
+interno_fig_ieee_depto <- function(tab_geo) {
   pal <- paleta_ena()
-  em <- interno_etq_modelos()
+  reg <- tab_geo[tab_geo$nivel_geo == "REGION", , drop = FALSE]
+  dep <- tab_geo[tab_geo$nivel_geo == "CCDD", , drop = FALSE]
+  dep$etq <- ifelse(dep$n_filas < 100L, sprintf("%s (n=%d)", dep$nombre, dep$n_filas), dep$nombre)
+  dep$etq <- stats::reorder(dep$etq, dep$prevalencia_pond)
+  cols_r <- c("Costa" = pal[["costa"]], "Sierra" = pal[["sierra"]], "Selva" = pal[["selva"]])
+
+  ggplot2::ggplot(dep, ggplot2::aes(x = prevalencia_pond, y = etq, colour = region_modal)) +
+    ggplot2::geom_vline(
+      data = reg, ggplot2::aes(xintercept = prevalencia_pond, colour = nombre),
+      linetype = "dashed", linewidth = 0.5, alpha = 0.85, show.legend = FALSE
+    ) +
+    ggplot2::geom_errorbar(ggplot2::aes(xmin = ic95_inf, xmax = ic95_sup),
+                           width = 0.25, linewidth = 0.55) +
+    ggplot2::geom_point(size = 2.0) +
+    ggplot2::scale_colour_manual(values = cols_r) +
+    ggplot2::scale_x_continuous(labels = scales::percent_format(accuracy = 1),
+                                limits = c(0, 1.0)) +
+    ggplot2::labs(x = "Orientación al mercado ponderada (IC 95%)", y = NULL,
+                  colour = "Región modal") +
+    tema_ena(base_size = 8.6)
+}
+
+interno_fig_ieee_roc <- function(rutas_pred, tab_met, cfg) {
+  pal <- paleta_ena()
+  mod_m <- c(lightgbm = "LightGBM", xgboost = "XGBoost", elasticnet = "ElasticNet")
+  esc_m <- c(ex_ante = "Ex-Ante", completo = "Completo")
+  cols_m <- c("LightGBM" = pal[["mercado"]], "XGBoost" = pal[["costa"]],
+              "ElasticNet" = pal[["sierra"]])
 
   curvas <- do.call(rbind, lapply(rutas_pred, function(rp) {
     bn <- basename(rp)
     esc <- ifelse(grepl("^42_ex_ante_", bn), "ex_ante", "completo")
     mod <- sub("^42_(ex_ante|completo)_(lightgbm|xgboost|elasticnet)_pred_test2025\\.parquet$",
                "\\2", bn)
-    interno_curvas_roc_pr(rp, esc, mod, cfg = cfg)
+    interno_curvas_roc(rp, esc, mod, cfg = cfg)
   }))
-  curvas$modelo_lbl <- factor(unname(em$mod[curvas$modelo]), levels = unname(em$mod))
-  curvas$esc_lbl <- factor(unname(em$esc[curvas$escenario]), levels = unname(em$esc))
+  curvas$mod_lbl <- factor(unname(mod_m[curvas$modelo]), levels = unname(mod_m))
+  curvas$esc_lbl <- factor(unname(esc_m[curvas$escenario]), levels = unname(esc_m))
 
-  mk_anot <- function(met_nm) {
-    d <- tab_met[tab_met$metrica == met_nm, , drop = FALSE]
-    d$esc_lbl <- factor(unname(em$esc[d$escenario]), levels = unname(em$esc))
-    d$modelo_lbl <- factor(unname(em$mod[d$modelo]), levels = unname(em$mod))
-    d <- d[order(d$esc_lbl, d$modelo_lbl), ]
-    do.call(rbind, lapply(levels(d$esc_lbl), function(es) {
-      sd <- d[d$esc_lbl == es, ]
-      lbl <- paste(sprintf("%s: %.4f", sd$modelo_lbl, sd$estimado), collapse = "\n")
-      tibble::tibble(esc_lbl = factor(es, levels = levels(d$esc_lbl)), texto = lbl)
-    }))
-  }
-
-  p_roc <- ggplot2::ggplot(
-    curvas, ggplot2::aes(x = fpr, y = tpr, colour = modelo_lbl, linetype = modelo_lbl)
-  ) +
-    ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dotted", colour = pal[["neutro"]]) +
-    ggplot2::geom_path(linewidth = 0.85) +
-    ggplot2::geom_label(
-      data = mk_anot("roc_auc"), ggplot2::aes(x = 0.98, y = 0.06, label = texto),
-      inherit.aes = FALSE, hjust = 1, vjust = 0, size = 2.8, fill = "white", alpha = 0.9
-    ) +
-    ggplot2::facet_wrap(~esc_lbl, ncol = 2L) +
-    ggplot2::scale_colour_manual(values = em$cols) +
-    ggplot2::scale_linetype_manual(values = em$lts) +
-    ggplot2::labs(title = "A. Curvas ROC ponderadas", x = "1 − Especificidad (FPR)",
-                  y = "Sensibilidad (TPR)", colour = "Modelo", linetype = "Modelo") +
-    tema_ena(base_size = 9.8)
-
-  p_pr <- ggplot2::ggplot(
-    curvas, ggplot2::aes(x = recall, y = precision, colour = modelo_lbl, linetype = modelo_lbl)
-  ) +
-    ggplot2::geom_path(linewidth = 0.85) +
-    ggplot2::geom_label(
-      data = mk_anot("pr_auc"), ggplot2::aes(x = 0.03, y = 0.42, label = texto),
-      inherit.aes = FALSE, hjust = 0, vjust = 0, size = 2.8, fill = "white", alpha = 0.9
-    ) +
-    ggplot2::facet_wrap(~esc_lbl, ncol = 2L) +
-    ggplot2::scale_colour_manual(values = em$cols) +
-    ggplot2::scale_linetype_manual(values = em$lts) +
-    ggplot2::coord_cartesian(ylim = c(0.35, 1.0)) +
-    ggplot2::labs(title = "B. Curvas Precisión–Recall ponderadas", x = "Sensibilidad (Recall)",
-                  y = "Precisión", colour = "Modelo", linetype = "Modelo") +
-    tema_ena(base_size = 9.8)
-
-  patchwork::wrap_plots(p_roc, p_pr, ncol = 1L, guides = "collect") +
-    patchwork::plot_annotation(
-      title = "Desempeño discriminativo ponderado en Test 2025 (n = 151,783 cultivos)",
-      caption = "Fuente: ENA 2025 Test (INEI). Ponderado con PESO oficial; Platt Valid 2024."
-    ) &
-    ggplot2::theme(legend.position = "bottom")
-}
-
-interno_fig60_calibracion <- function(tab_dec, tab_met) {
-  pal <- paleta_ena()
-  em <- interno_etq_modelos()
-  df <- tab_dec
-  df$modelo_lbl <- factor(unname(em$mod[df$modelo]), levels = unname(em$mod))
-  df$esc_lbl <- factor(unname(em$esc[df$escenario]), levels = unname(em$esc))
-
-  ece_df <- tab_met[tab_met$metrica == "ece_10", , drop = FALSE]
-  ece_df$esc_lbl <- factor(unname(em$esc[ece_df$escenario]), levels = unname(em$esc))
-  ece_df$modelo_lbl <- factor(unname(em$mod[ece_df$modelo]), levels = unname(em$mod))
-  ece_df <- ece_df[order(ece_df$esc_lbl, ece_df$modelo_lbl), ]
-  anot <- do.call(rbind, lapply(levels(ece_df$esc_lbl), function(es) {
-    sd <- ece_df[ece_df$esc_lbl == es, ]
-    lbl <- paste(sprintf("%s ECE: %.2f%%", sd$modelo_lbl, 100 * sd$estimado), collapse = "\n")
-    tibble::tibble(esc_lbl = factor(es, levels = levels(ece_df$esc_lbl)), texto = lbl)
-  }))
+  d_auc <- tab_met[tab_met$metrica == "roc_auc", , drop = FALSE]
+  d_auc$esc_lbl <- factor(unname(esc_m[d_auc$escenario]), levels = unname(esc_m))
+  d_auc$mod_lbl <- factor(unname(mod_m[d_auc$modelo]), levels = unname(mod_m))
+  d_auc <- d_auc[order(d_auc$esc_lbl, d_auc$mod_lbl), ]
+  txt <- paste(
+    sprintf("%s %s: %.4f", d_auc$esc_lbl, d_auc$mod_lbl, d_auc$estimado),
+    collapse = "\n"
+  )
 
   ggplot2::ggplot(
-    df, ggplot2::aes(x = prob_media_pond, y = tasa_obs_pond, colour = modelo_lbl)
+    curvas, ggplot2::aes(x = fpr, y = tpr, colour = mod_lbl, linetype = esc_lbl)
+  ) +
+    ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dotted", colour = pal[["neutro"]]) +
+    ggplot2::geom_path(linewidth = 0.78) +
+    ggplot2::annotate("label", x = 0.99, y = 0.03, label = txt, hjust = 1, vjust = 0,
+                      size = 2.45, fill = "white", alpha = 0.92, lineheight = 1.05) +
+    ggplot2::scale_colour_manual(values = cols_m) +
+    ggplot2::scale_linetype_manual(values = c("Ex-Ante" = "solid", "Completo" = "dashed")) +
+    ggplot2::labs(x = "1 − Especificidad (FPR)", y = "Sensibilidad (TPR)",
+                  colour = NULL, linetype = NULL) +
+    tema_ena(base_size = 9.0) +
+    ggplot2::theme(legend.box = "vertical", legend.margin = ggplot2::margin(0, 0, 0, 0))
+}
+
+interno_fig_ieee_cal <- function(tab_dec, tab_met) {
+  pal <- paleta_ena()
+  mod_m <- c(lightgbm = "LightGBM", xgboost = "XGBoost", elasticnet = "ElasticNet")
+  cols_m <- c("LightGBM" = pal[["mercado"]], "XGBoost" = pal[["costa"]],
+              "ElasticNet" = pal[["sierra"]])
+
+  df <- tab_dec[tab_dec$escenario == "ex_ante", , drop = FALSE]
+  df$mod_lbl <- factor(unname(mod_m[df$modelo]), levels = unname(mod_m))
+  ece <- tab_met[tab_met$escenario == "ex_ante" & tab_met$metrica == "ece_10", , drop = FALSE]
+  ece$mod_lbl <- factor(unname(mod_m[ece$modelo]), levels = unname(mod_m))
+  ece <- ece[order(ece$mod_lbl), ]
+  txt <- paste(sprintf("%s ECE: %.2f%%", ece$mod_lbl, 100 * ece$estimado), collapse = "\n")
+
+  ggplot2::ggplot(
+    df, ggplot2::aes(x = prob_media_pond, y = tasa_obs_pond, colour = mod_lbl)
   ) +
     ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = pal[["neutro"]]) +
     ggplot2::geom_line(linewidth = 0.8) +
-    ggplot2::geom_point(size = 2.1) +
-    ggplot2::geom_label(
-      data = anot, ggplot2::aes(x = 0.03, y = 0.96, label = texto),
-      inherit.aes = FALSE, hjust = 0, vjust = 1, size = 2.9, fill = "white", alpha = 0.9
-    ) +
-    ggplot2::facet_wrap(~esc_lbl, ncol = 2L) +
-    ggplot2::scale_colour_manual(values = em$cols) +
+    ggplot2::geom_point(size = 2.0) +
+    ggplot2::annotate("label", x = 0.03, y = 0.97, label = txt, hjust = 0, vjust = 1,
+                      size = 2.6, fill = "white", alpha = 0.92) +
+    ggplot2::scale_colour_manual(values = cols_m) +
     ggplot2::scale_x_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1)) +
     ggplot2::scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1)) +
-    ggplot2::labs(
-      title = "Calibración probabilística por deciles ponderados en Test 2025",
-      subtitle = "Recalibración Platt ponderada ajustada exclusivamente en Valid 2024",
-      x = "Probabilidad predicha media (decil)", y = "Tasa observada de mercado (ponderada)",
-      colour = "Modelo",
-      caption = "Fuente: ENA 2025 Test (INEI). Línea discontinua = calibración perfecta (ECE = 0%)."
-    ) +
-    tema_ena()
+    ggplot2::labs(x = "Probabilidad predicha media (decil)",
+                  y = "Tasa observada de mercado (%)", colour = NULL) +
+    tema_ena(base_size = 9.0)
 }
 
-interno_fig60_sensibilidad <- function(tab_met, tab_sens) {
+interno_fig_ieee_sens <- function(tab_met, tab_sens) {
   pal <- paleta_ena()
-  em <- interno_etq_modelos()
-  esc_c <- c(ex_ante = "Ex-Ante", completo = "Completo")
+  mod_m <- c(lightgbm = "LightGBM", xgboost = "XGBoost", elasticnet = "ElasticNet")
+  esc_m <- c(ex_ante = "Ex-Ante", completo = "Completo")
   df <- rbind(tab_met, tab_sens)
-  df <- df[df$metrica %in% c("roc_auc", "log_loss"), , drop = FALSE]
-  df$bloque_lbl <- ifelse(df$bloque == "principal", "Principal (2015-2023)", "Sensibilidad (2023)")
-  df$etq <- sprintf("%s — %s", unname(esc_c[df$escenario]), unname(em$mod[df$modelo]))
+  df <- df[df$metrica == "roc_auc", , drop = FALSE]
+  df$blq <- ifelse(df$bloque == "principal", "Principal (2015–2023)", "Sensibilidad (2023)")
+  df$etq <- sprintf("%s — %s", unname(esc_m[df$escenario]), unname(mod_m[df$modelo]))
   df$etq <- factor(df$etq, levels = rev(c(
     "Ex-Ante — LightGBM", "Ex-Ante — XGBoost", "Ex-Ante — ElasticNet",
     "Completo — LightGBM", "Completo — XGBoost", "Completo — ElasticNet"
   )))
-  df$met_lbl <- ifelse(df$metrica == "roc_auc", "ROC-AUC (mayor es mejor)",
-                       "Log-Loss (menor es mejor)")
   pos <- ggplot2::position_dodge(width = 0.45)
 
-  ggplot2::ggplot(df, ggplot2::aes(x = estimado, y = etq, colour = bloque_lbl)) +
+  ggplot2::ggplot(df, ggplot2::aes(x = estimado, y = etq, colour = blq)) +
     ggplot2::geom_errorbar(ggplot2::aes(xmin = ic95_inf, xmax = ic95_sup),
-                           width = 0.2, linewidth = 0.7, position = pos) +
-    ggplot2::geom_point(size = 2.6, position = pos) +
-    ggplot2::facet_wrap(~met_lbl, scales = "free_x", ncol = 2L) +
+                           width = 0.22, linewidth = 0.65, position = pos) +
+    ggplot2::geom_point(size = 2.3, position = pos) +
     ggplot2::scale_colour_manual(
-      values = c("Principal (2015-2023)" = pal[["primario"]],
+      values = c("Principal (2015–2023)" = pal[["primario"]],
                  "Sensibilidad (2023)" = pal[["secundario"]])
     ) +
-    ggplot2::labs(
-      title = "Robustez ante cambio de marco: Principal (2015-2023) vs Sensibilidad (2023)",
-      subtitle = "Evaluación ponderada en Test 2025 con IC 95% por bootstrap de UPM (B = 1,000)",
-      x = "Estimación ponderada en Test 2025 (IC 95%)", y = NULL, colour = "Entrenamiento",
-      caption = "Fuente: ENA 2025 Test (8,778 UPMs NSEGM). Mismas 1,000 réplicas bootstrap."
-    ) +
-    tema_ena()
+    ggplot2::labs(x = "ROC-AUC ponderado en Test 2025 (IC 95% UPM)", y = NULL, colour = NULL) +
+    tema_ena(base_size = 9.0)
 }
 
-interno_fig60_subgrupos <- function(tab_sub) {
+interno_fig_ieee_shap <- function(tab_shap) {
   pal <- paleta_ena()
-  df <- tab_sub[tab_sub$metrica %in% c("roc_auc", "log_loss"), , drop = FALSE]
-  ref <- df[df$dimension == "Global", c("metrica", "estimado"), drop = FALSE]
-  sub <- df[df$dimension != "Global", , drop = FALSE]
-  sub$etq <- sprintf("%s (n=%s)", sub$subgrupo, scales::comma(sub$n_filas))
-  sub$met_lbl <- ifelse(sub$metrica == "roc_auc", "ROC-AUC (mayor es mejor)",
-                        "Log-Loss (menor es mejor)")
-  ref$met_lbl <- ifelse(ref$metrica == "roc_auc", "ROC-AUC (mayor es mejor)",
-                        "Log-Loss (menor es mejor)")
-  cols_d <- c("Región natural" = pal[["costa"]], "Tipo de cultivo" = pal[["mercado"]])
+  df <- utils::head(tab_shap[order(-tab_shap$shap_abs_pond), ], 12L)
+  df$etq_y <- stats::reorder(df$etiqueta, df$shap_abs_pond)
+  df$etq_v <- sprintf("%.3f (%.1f%%)", df$shap_abs_pond, df$pct_importancia_pond)
+  cols_n <- c("Cultivo" = pal[["mercado"]], "UA" = pal[["primario"]],
+              "Titular" = pal[["secundario"]])
 
-  ggplot2::ggplot(sub, ggplot2::aes(x = estimado, y = stats::reorder(etq, estimado),
-                                    colour = dimension)) +
-    ggplot2::geom_vline(data = ref, ggplot2::aes(xintercept = estimado),
-                        linetype = "dashed", colour = pal[["alerta"]], linewidth = 0.6) +
-    ggplot2::geom_errorbar(ggplot2::aes(xmin = ic95_inf, xmax = ic95_sup),
-                           width = 0.22, linewidth = 0.7) +
-    ggplot2::geom_point(size = 2.7) +
-    ggplot2::facet_wrap(~met_lbl, scales = "free_x", ncol = 2L) +
-    ggplot2::scale_colour_manual(values = cols_d) +
-    ggplot2::labs(
-      title = "Auditoría por subgrupos en Test 2025 — LightGBM Ex-Ante",
-      subtitle = "Línea roja = global Test 2025; barras = IC 95% bootstrap UPM (B = 1,000)",
-      x = "Métrica ponderada (IC 95%)", y = NULL, colour = "Dimensión",
-      caption = "Fuente: ENA 2025 Test (n = 151,783). Bootstrap por UPM (semilla = 42)."
-    ) +
-    tema_ena()
+  ggplot2::ggplot(df, ggplot2::aes(x = shap_abs_pond, y = etq_y, fill = nivel)) +
+    ggplot2::geom_col(width = 0.72) +
+    ggplot2::geom_text(ggplot2::aes(label = etq_v), hjust = -0.07, size = 2.55,
+                       fontface = "bold", colour = "#1F2937") +
+    ggplot2::scale_fill_manual(values = cols_n) +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0, 0.34))) +
+    ggplot2::labs(x = "Media ponderada de |SHAP| (log-odds)", y = NULL, fill = "Nivel") +
+    tema_ena(base_size = 8.8)
 }
 
-# Orquestador de las 4 figuras finales comparativas del Paso 9 (PNG 300 dpi + PDF vectorial)
-generar_figuras_resultados <- function(rutas_eval_principal,
+# Orquestador de las 6 figuras individuales formato columna IEEE (PNG 300 dpi + PDF)
+generar_figuras_resultados <- function(rutas_eda_tablas,
+                                       rutas_eval_principal,
                                        rutas_resumen_test,
                                        rutas_resumen_sens,
-                                       ruta_subgrupos,
+                                       rutas_shap,
                                        dir_out = NULL,
                                        cfg = NULL,
                                        raiz = here::here()) {
+  checkmate::assert_character(rutas_eda_tablas, min.len = 3L, any.missing = FALSE)
   checkmate::assert_character(rutas_eval_principal, min.len = 4L, any.missing = FALSE)
   checkmate::assert_character(rutas_resumen_test, min.len = 2L, any.missing = FALSE)
   checkmate::assert_character(rutas_resumen_sens, min.len = 1L, any.missing = FALSE)
-  checkmate::assert_string(ruta_subgrupos, min.chars = 1L)
+  checkmate::assert_character(rutas_shap, min.len = 1L, any.missing = FALSE)
   if (is.null(cfg)) cfg <- leer_config(raiz = raiz)
 
   dest_dir <- if (is.null(dir_out)) {
@@ -307,30 +287,28 @@ generar_figuras_resultados <- function(rutas_eval_principal,
     asegurar_directorio(ruta_proyecto(dir_out, raiz = raiz))
   }
 
+  tab_serie <- utils::read.csv(rutas_eda_tablas[[2L]], stringsAsFactors = FALSE)
+  tab_geo <- utils::read.csv(rutas_eda_tablas[[3L]], stringsAsFactors = FALSE)
   rutas_pred <- rutas_eval_principal[grepl("_pred_test2025\\.parquet$", rutas_eval_principal)]
   tab_met <- utils::read.csv(rutas_resumen_test[[1L]], stringsAsFactors = FALSE)
   tab_dec <- utils::read.csv(rutas_resumen_test[[2L]], stringsAsFactors = FALSE)
   tab_sens <- utils::read.csv(rutas_resumen_sens[[1L]], stringsAsFactors = FALSE)
-  tab_sub <- utils::read.csv(ruta_subgrupos, stringsAsFactors = FALSE)
+  tab_shap <- utils::read.csv(rutas_shap[[1L]], stringsAsFactors = FALSE)
 
-  r1 <- guardar_figura_ena(
-    interno_fig60_roc_pr(rutas_pred, tab_met, cfg = cfg), dest_dir,
-    "60_fig1_curvas_roc_pr_test2025", width = 10.2, height = 7.4
-  )
-  r2 <- guardar_figura_ena(
-    interno_fig60_calibracion(tab_dec, tab_met), dest_dir,
-    "60_fig2_calibracion_test2025", width = 9.8, height = 4.9
-  )
-  r3 <- guardar_figura_ena(
-    interno_fig60_sensibilidad(tab_met, tab_sens), dest_dir,
-    "60_fig3_sensibilidad_2023", width = 10.2, height = 5.2
-  )
-  r4 <- guardar_figura_ena(
-    interno_fig60_subgrupos(tab_sub), dest_dir,
-    "60_fig4_subgrupos_test2025", width = 10.2, height = 5.2
-  )
+  r1 <- guardar_figura_ena(interno_fig_ieee_serie(tab_serie), dest_dir,
+                           "60_fig1_serie_temporal", width = 4.8, height = 3.2)
+  r2 <- guardar_figura_ena(interno_fig_ieee_depto(tab_geo), dest_dir,
+                           "60_fig2_departamentos_regiones", width = 4.8, height = 5.4)
+  r3 <- guardar_figura_ena(interno_fig_ieee_roc(rutas_pred, tab_met, cfg), dest_dir,
+                           "60_fig3_roc_test2025", width = 4.8, height = 3.8)
+  r4 <- guardar_figura_ena(interno_fig_ieee_cal(tab_dec, tab_met), dest_dir,
+                           "60_fig4_calibracion_ex_ante", width = 4.8, height = 3.6)
+  r5 <- guardar_figura_ena(interno_fig_ieee_sens(tab_met, tab_sens), dest_dir,
+                           "60_fig5_sensibilidad_2023", width = 4.9, height = 3.3)
+  r6 <- guardar_figura_ena(interno_fig_ieee_shap(tab_shap), dest_dir,
+                           "60_fig6_shap_importancia", width = 5.0, height = 3.7)
 
-  rutas <- c(r1, r2, r3, r4)
-  logger::log_info("Etapa 60 figuras OK: {length(rutas)} archivos (4 PNG + 4 PDF) en {dest_dir}")
+  rutas <- c(r1, r2, r3, r4, r5, r6)
+  logger::log_info("Etapa 60 figuras IEEE OK: {length(rutas)} archivos (6 PNG + 6 PDF)")
   rutas
 }
