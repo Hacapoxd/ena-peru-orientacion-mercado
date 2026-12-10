@@ -18,6 +18,7 @@ leer_csv <- function(nombre) {
 
 d_casc <- leer_csv("cascada_poblacion.csv")
 d_ipc <- leer_csv("resumen_deflacion_p1001a.csv")
+d_eda1 <- leer_csv("30_tabla1_perfil_ponderado.csv")
 d_serie <- leer_csv("30_tabla2_serie_temporal.csv")
 d_geo <- leer_csv("30_tabla3_geografia.csv")
 d_top15 <- leer_csv("30_tabla4_top15_cultivos.csv")
@@ -230,6 +231,75 @@ ece_lgb_ea <- get_m(d_test, "ex_ante", "lightgbm", "ece_10")
 roc_xgb_co <- get_m(d_test, "completo", "xgboost", "roc_auc")
 ece_xgb_co <- get_m(d_test, "completo", "xgboost", "ece_10")
 
+# Tabla curada del perfil descriptivo ponderado (Train 2015-2023)
+armar_perfil_eda <- function(df) {
+  specs <- list(
+    list(v = "P240", c = "1", l = "Uso de plaguicidas (Sí)", m = "pct", b = "Ex-Ante"),
+    list(v = "P238", c = "1", l = "Uso de fertilizantes (Sí)", m = "pct", b = "Ex-Ante"),
+    list(v = "P208", c = "1", l = "Conducción homogénea", m = "pct", b = "Ex-Ante"),
+    list(v = "P212", c = "1", l = "Solo lluvia / secano", m = "pct", b = "Ex-Ante"),
+    list(v = "P214", c = "1", l = "Semilla certificada", m = "pct", b = "Ex-Ante"),
+    list(v = "P236", c = "1", l = "Uso de abono orgánico", m = "pct", b = "Ex-Ante"),
+    list(v = "P901", c = "1", l = "Crédito agrícola (12 meses)", m = "pct", b = "Ex-Ante"),
+    list(v = "P701", c = "1", l = "Capacitación (3 años)", m = "pct", b = "Ex-Ante"),
+    list(v = "P704", c = "1", l = "Asistencia técnica (3 años)", m = "pct", b = "Ex-Ante"),
+    list(v = "P801", c = "1", l = "Asociatividad (UA)", m = "pct", b = "Ex-Ante"),
+    list(v = "P707_1", c = "1", l = "Información de precios*", m = "pct", b = "Post-cosecha"),
+    list(v = "P104_SUP_ha", c = NULL, l = "Superficie total UA, mediana (ha)",
+         m = "num2", b = "Ex-Ante"),
+    list(v = "NUM_PARCELAS", c = NULL, l = "Número de parcelas, mediana",
+         m = "num0", b = "Ex-Ante"),
+    list(v = "P217_SUP_ha", c = NULL, l = "Superficie cosechada, mediana (ha)*",
+         m = "num2", b = "Post-cosecha"),
+    list(v = "PRODUCCION_KG", c = NULL, l = "Producción, mediana (kg)*",
+         m = "num0", b = "Post-cosecha"),
+    list(v = "P1001A_TOTAL", c = NULL, l = "Gasto agrícola real, mediana (S/ dic. 21)*",
+         m = "num0", b = "Post-cosecha")
+  )
+  rows <- lapply(specs, function(s) {
+    sub <- df[df$variable == s$v, , drop = FALSE]
+    if (!is.null(s$c)) sub <- sub[as.character(sub$categoria) == s$c, , drop = FALSE]
+    r <- sub[1L, ]
+    if (s$m == "pct") {
+      vg <- fmt_p(r$est_global, 1)
+      vm <- fmt_p(r$est_mercado, 1)
+      va <- fmt_p(r$est_autoconsumo, 1)
+      df_v <- sprintf("%+.1f p.p.", 100 * (r$est_mercado - r$est_autoconsumo))
+      pm <- 100 * r$est_mercado
+      pa <- 100 * r$est_autoconsumo
+    } else if (s$m == "num2") {
+      vg <- sprintf("%.2f", r$p50_global)
+      vm <- sprintf("%.2f", r$p50_mercado)
+      va <- sprintf("%.2f", r$p50_autoconsumo)
+      df_v <- sprintf("%+.2f", r$p50_mercado - r$p50_autoconsumo)
+      pm <- NA_real_
+      pa <- NA_real_
+    } else {
+      vg <- fmt_n(r$p50_global)
+      vm <- fmt_n(r$p50_mercado)
+      va <- fmt_n(r$p50_autoconsumo)
+      diff_n <- round(r$p50_mercado - r$p50_autoconsumo)
+      df_v <- paste0(if (diff_n > 0) "+" else "", fmt_n(diff_n))
+      pm <- NA_real_
+      pa <- NA_real_
+    }
+    pv <- if (is.na(r$p_valor_diseno)) {
+      "—"
+    } else if (r$p_valor_diseno < 1e-4) {
+      "< 0.0001"
+    } else {
+      sprintf("%.4f", r$p_valor_diseno)
+    }
+    data.frame(
+      variable = s$v, etiqueta = s$l, bloque = s$b, tipo_m = s$m,
+      global = vg, mercado = vm, autoconsumo = va, brecha = df_v,
+      p_val = pv, pct_merc = pm, pct_auto = pa, stringsAsFactors = FALSE
+    )
+  })
+  do.call(rbind, rows)
+}
+d_perfil <- armar_perfil_eda(d_eda1)
+
 # --- 2. CSS personalizado agro-moderno ---
 css_app <- "
 body { background-color: #F4F7F5 !important; }
@@ -405,6 +475,28 @@ ui <- bslib::page_navbar(
         plotly::plotlyOutput("plt_serie_temporal", height = "235px"),
         shiny::hr(class = "my-2"),
         plotly::plotlyOutput("plt_top15_cultivos", height = "285px")
+      )
+    ),
+    bslib::card(
+      bslib::card_header(
+        "Perfil Descriptivo Ponderado: Mercado vs. Autoconsumo (Train 2015–2023)"
+      ),
+      bslib::navset_card_tab(
+        bslib::nav_panel(
+          "Gráfico Comparativo (Prácticas Clave)",
+          plotly::plotlyOutput("plt_perfil_eda", height = "340px")
+        ),
+        bslib::nav_panel(
+          "Tabla Completa (Porcentajes y Medianas)",
+          shiny::radioButtons(
+            "eda_perfil_bloque", NULL, inline = TRUE,
+            choices = c("Todas las variables" = "TODAS",
+                        "Solo Ex-Ante" = "Ex-Ante",
+                        "Solo Post-cosecha (*)" = "Post-cosecha"),
+            selected = "TODAS"
+          ),
+          reactable::reactableOutput("tab_perfil_eda")
+        )
       )
     )
   ),
@@ -851,6 +943,64 @@ server <- function(input, output, session) {
         margin = list(l = 148, r = 12, t = 30, b = 40)
       )
     cfg_plotly(p)
+  })
+
+  # ---- Pestaña 1: Perfil Descriptivo Mercado vs. Autoconsumo ----
+  output$plt_perfil_eda <- plotly::renderPlotly({
+    vars_g <- c("P240", "P238", "P208", "P212", "P214", "P901", "P704", "P707_1")
+    df <- d_perfil[d_perfil$variable %in% vars_g, , drop = FALSE]
+    df <- df[match(rev(vars_g), df$variable), ]
+    df$etq <- factor(df$etiqueta, levels = df$etiqueta)
+    txt_m <- sprintf("<b>%s</b><br>Mercado: <b>%.1f%%</b><br>Brecha: %s",
+                     df$etiqueta, df$pct_merc, df$brecha)
+    txt_a <- sprintf("<b>%s</b><br>Autoconsumo: <b>%.1f%%</b><br>Brecha: %s",
+                     df$etiqueta, df$pct_auto, df$brecha)
+    p <- plotly::plot_ly(df, y = ~etq) |>
+      plotly::add_trace(
+        x = ~pct_merc, name = "Orientado al Mercado", type = "bar", orientation = "h",
+        marker = list(color = pal[["esmeralda"]]),
+        hovertext = txt_m, hoverinfo = "text", textposition = "none"
+      ) |>
+      plotly::add_trace(
+        x = ~pct_auto, name = "Autoconsumo", type = "bar", orientation = "h",
+        marker = list(color = pal[["secundario"]]),
+        hovertext = txt_a, hoverinfo = "text", textposition = "none"
+      ) |>
+      plotly::layout(
+        barmode = "group",
+        xaxis = list(title = "Adopción ponderada en Train (%)", range = c(0, 90)),
+        yaxis = list(title = "", tickfont = list(size = 10.5)),
+        legend = list(orientation = "h", x = 0, y = 1.14, xanchor = "left"),
+        margin = list(l = 215, r = 15, t = 34, b = 45)
+      )
+    cfg_plotly(p)
+  })
+
+  output$tab_perfil_eda <- reactable::renderReactable({
+    df <- d_perfil
+    if (input$eda_perfil_bloque != "TODAS") {
+      df <- df[df$bloque == input$eda_perfil_bloque, , drop = FALSE]
+    }
+    out <- data.frame(
+      Variable = df$etiqueta,
+      Bloque = df$bloque,
+      Global = df$global,
+      Mercado = df$mercado,
+      Autoconsumo = df$autoconsumo,
+      Brecha = df$brecha,
+      p_val = df$p_val,
+      stringsAsFactors = FALSE
+    )
+    names(out) <- c("Variable (Train 2015–2023)", "Bloque", "Global",
+                    "Mercado", "Autoconsumo", "Diferencia", "p-valor survey")
+    mk_react(out, page_size = 16L, searchable = TRUE, columns = list(
+      Bloque = reactable::colDef(cell = badge_cell, align = "center", width = 110),
+      Global = reactable::colDef(align = "right", width = 95),
+      Mercado = reactable::colDef(align = "right", width = 95),
+      Autoconsumo = reactable::colDef(align = "right", width = 110),
+      Diferencia = reactable::colDef(align = "right", width = 105),
+      `p-valor survey` = reactable::colDef(align = "right", width = 115)
+    ))
   })
 
   # ---- Pestaña 2: ROC ----
