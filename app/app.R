@@ -32,7 +32,6 @@ d_sh_co <- leer_csv("50_tabla_shap_global_completo.csv")
 d_sh_rg <- leer_csv("50_tabla_shap_por_region_ex_ante.csv")
 d_sh_loc <- leer_csv("50_tabla_shap_casos_locales.csv")
 d_sub <- leer_csv("60_tabla_subgrupos_test2025.csv")
-d_tar <- leer_csv("targets_resumen.csv")
 
 geojson_pe <- jsonlite::read_json(
   "data/peru_departamental_simple.geojson",
@@ -336,10 +335,10 @@ ui <- bslib::page_navbar(
     title = "Mapa y EDA",
     shiny::div(
       class = "insight-bar",
-      shiny::strong("Hallazgo clave (Train 2015–2023): "),
-      "La orientación comercial alcanza 38.45 % a nivel nacional, pero la brecha territorial ",
-      "duplica la Sierra (30.1 %) frente a Costa (63.9 %) y Selva (56.1 %). ",
-      "En 2023 el cambio al marco MIDAGRI multiplicó por 10 el efecto de diseño de Kish (16.84)."
+      shiny::strong("Qué muestra este panel (Train 2015–2023): "),
+      "El 38.45 % de los cultivos se destina al mercado, con una marcada brecha territorial: ",
+      "Costa (63.9 %) y Selva (56.1 %) duplican a la Sierra (30.1 %). En 2023, cambiar el marco ",
+      "de CENAGRO a MIDAGRI elevó la varianza muestral (efecto de diseño Kish = 16.84)."
     ),
     bslib::layout_columns(
       col_widths = c(3, 3, 3, 3),
@@ -443,10 +442,11 @@ ui <- bslib::page_navbar(
       ),
       shiny::div(
         class = "insight-bar",
-        shiny::strong("Hallazgo clave (Test 2025): "),
-        "LightGBM y XGBoost empatan en discriminación y superan significativamente a ElasticNet ",
-        "(+0.0404 ROC-AUC en Ex-Ante; +0.0841 en Completo). La recalibración Platt en Valid 2024 ",
-        "reduce el error de calibración a 1.39 % (Ex-Ante) y 0.93 % (Completo)."
+        shiny::strong("Qué muestra este panel (Test 2025): "),
+        "LightGBM (0.8461) y XGBoost (0.8455) empatan y superan claramente al modelo lineal ",
+        "ElasticNet (+0.0404 ROC-AUC en Ex-Ante; +0.0841 en Completo). La calibración de Platt ",
+        "logra probabilidades muy precisas (error medio ECE de 1.39 % en Ex-Ante y 0.93 % ",
+        "en Completo)."
       ),
       bslib::layout_columns(
         col_widths = c(6, 6),
@@ -466,7 +466,7 @@ ui <- bslib::page_navbar(
           plotly::plotlyOutput("plt_sensibilidad", height = "330px")
         ),
         bslib::card(
-          bslib::card_header("Auditoría por Subgrupos — LightGBM Ex-Ante (Test 2025)"),
+          bslib::card_header("Desempeño por Subgrupos — LightGBM Ex-Ante (Test 2025)"),
           plotly::plotlyOutput("plt_subgrupos", height = "330px")
         )
       ),
@@ -517,10 +517,10 @@ ui <- bslib::page_navbar(
       ),
       shiny::div(
         class = "insight-bar",
-        shiny::strong("Hallazgo clave (TreeSHAP): "),
-        "Las variables a nivel cultivo concentran 59.4 % de la importancia ex-ante (plaguicidas, ",
-        "tipo de cultivo, fertilizantes y conducción), seguidas por geografía (23.4 %). ",
-        "Servicios aislados (asistencia técnica, capacitación, asociatividad) aportan < 0.6 %."
+        shiny::strong("Qué muestra este panel (TreeSHAP): "),
+        "El manejo del cultivo explica 59.4 % de la predicción antes de cosechar (plaguicidas, ",
+        "tipo de cultivo, fertilizantes y conducción), seguido de la geografía (23.4 %). ",
+        "En cambio, servicios aislados como asistencia técnica o capacitación aportan < 0.6 %."
       ),
       bslib::layout_columns(
         col_widths = c(6, 6),
@@ -657,9 +657,9 @@ ui <- bslib::page_navbar(
     )
   ),
 
-  # ---- Pestaña 5: Reproducibilidad ----
+  # ---- Pestaña 5: Datos y Acerca ----
   bslib::nav_panel(
-    title = "Reproducibilidad",
+    title = "Datos y Acerca",
     bslib::card(
       bslib::card_header("Descargar Tablas Verificadas del Estudio (CSV)"),
       shiny::div(
@@ -669,19 +669,15 @@ ui <- bslib::page_navbar(
                               class = "btn-outline-primary"),
         shiny::downloadButton("dl_shap", "TreeSHAP Ex-Ante (.csv)",
                               class = "btn-outline-success"),
-        shiny::downloadButton("dl_sub", "Auditoría Subgrupos (.csv)",
+        shiny::downloadButton("dl_sub", "Desempeño por Subgrupos (.csv)",
                               class = "btn-outline-secondary")
       )
     ),
     bslib::card(
-      bslib::card_header("Auditoría del Pipeline Reproducible (targets + ENA 2015–2025)"),
+      bslib::card_header("Cobertura de Datos y Metodología (ENA 2015–2025)"),
       bslib::navset_card_tab(
-        bslib::nav_panel("Cascada Poblacional F1–F6", reactable::reactableOutput("tab_cascada")),
-        bslib::nav_panel("Deflactación IPC (P1001A)", reactable::reactableOutput("tab_ipc")),
-        bslib::nav_panel("Pipeline targets (57 objetivos)",
-                         reactable::reactableOutput("tab_targets")),
         bslib::nav_panel(
-          "Créditos y Metodología",
+          "Acerca del Estudio",
           shiny::div(
             class = "p-3",
             shiny::h5("Predicción Ex-Ante de la Orientación al Mercado Agrícola en el Perú"),
@@ -693,15 +689,18 @@ ui <- bslib::page_navbar(
             shiny::p(
               shiny::strong("Fuente oficial: "),
               "Encuesta Nacional Agropecuaria (ENA) 2015–2025, INEI (10 campañas, sin 2020; ",
-              "1,218,953 cultivos en 272,494 UAs ≤ 50 ha)."
+              "1,218,953 cultivos cosechados en 272,494 unidades agropecuarias ≤ 50 ha)."
             ),
             shiny::p(
-              shiny::strong("Reproducibilidad: "),
-              "100 % R (DuckDB, targets, renv, survey, LightGBM, XGBoost, glmnet, TreeSHAP). ",
-              "Semilla = 42 · 57/57 targets OK · 472 aserciones testthat."
+              shiny::strong("Diseño metodológico: "),
+              "Partición temporal estricta sin fuga (Train 2015–2023, Valid 2024, Test 2025), ",
+              "diseño muestral complejo (survey por UPM), recalibración logística de Platt ",
+              "y explicabilidad exacta TreeSHAP ponderada. Flujo 100 % reproducible en R y Quarto."
             )
           )
-        )
+        ),
+        bslib::nav_panel("Población y Filtros F1–F6", reactable::reactableOutput("tab_cascada")),
+        bslib::nav_panel("Deflactación IPC (P1001A)", reactable::reactableOutput("tab_ipc"))
       )
     )
   )
@@ -1400,21 +1399,6 @@ server <- function(input, output, session) {
       `Deflactor (dic. 21 = 1)` = reactable::colDef(align = "right"),
       `Mediana Nominal (S/)` = reactable::colDef(align = "right"),
       `Mediana Real dic. 21 (S/)` = reactable::colDef(align = "right")
-    ))
-  })
-
-  output$tab_targets <- reactable::renderReactable({
-    df <- data.frame(
-      Target = d_tar$name,
-      Formato = d_tar$format,
-      Dur = ifelse(is.na(d_tar$seconds), "—", sprintf("%.1f s", d_tar$seconds)),
-      Estado = d_tar$estado,
-      stringsAsFactors = FALSE
-    )
-    names(df) <- c("Objetivo (Target)", "Formato", "Duración", "Estado")
-    mk_react(df, page_size = 12L, searchable = TRUE, columns = list(
-      Duración = reactable::colDef(align = "right"),
-      Estado = reactable::colDef(cell = badge_cell, align = "center")
     ))
   })
 
