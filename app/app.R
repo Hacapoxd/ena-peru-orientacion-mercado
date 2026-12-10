@@ -13,7 +13,7 @@ suppressPackageStartupMessages({
 
 # --- 1. Carga única de datos livianos y modelo real LightGBM Ex-Ante ---
 leer_csv <- function(nombre) {
-  utils::read.csv(file.path("data", nombre), stringsAsFactors = FALSE)
+  utils::read.csv(file.path("data", nombre), stringsAsFactors = FALSE, fileEncoding = "UTF-8")
 }
 
 d_casc <- leer_csv("cascada_poblacion.csv")
@@ -148,20 +148,27 @@ fmt_modelo_comp <- function(x) {
   }, character(1L), USE.NAMES = FALSE)
 }
 
+choices_si_no <- stats::setNames(c("1", "2"), c("Sí", "No"))
+
 traducir_valor_inei <- function(var, val) {
   v <- trimws(as.character(val))
   if (is.na(v) || v == "" || v == "NA") return("Sin dato")
-  if (var == "REGION") return(c("1" = "Costa", "2" = "Sierra", "3" = "Selva")[[v]])
+  if (var == "REGION") {
+    reg_m <- c("1" = "Costa", "2" = "Sierra", "3" = "Selva")
+    return(if (v %in% names(reg_m)) reg_m[[v]] else v)
+  }
   if (var == "CCDD") {
     if (v %in% names(map_ccdd_nom)) return(map_ccdd_nom[[v]])
     if (v %in% names(map_ccdd_int)) return(map_ccdd_int[[v]])
     return(v)
   }
   if (var == "P204_TIPO") {
-    return(c("1" = "Transitorio", "2" = "Perm. estacional", "3" = "Perm. continuo")[[v]])
+    p204_m <- c("1" = "Transitorio", "2" = "Perm. estacional", "3" = "Perm. continuo")
+    return(if (v %in% names(p204_m)) p204_m[[v]] else v)
   }
   if (var == "P208") {
-    return(c("1" = "Homogéneo", "2" = "Asociado", "3" = "Disperso", "4" = "Vergel")[[v]])
+    p208_m <- c("1" = "Homogéneo", "2" = "Asociado", "3" = "Disperso", "4" = "Vergel")
+    return(if (v %in% names(p208_m)) p208_m[[v]] else v)
   }
   if (var == "P212") return(if (v == "1") "Solo lluvia" else paste0("Fuente riego (", v, ")"))
   if (var == "P213") {
@@ -181,7 +188,8 @@ traducir_valor_inei <- function(var, val) {
     return(if (v %in% names(edu_m)) edu_m[[v]] else v)
   }
   if (var == "P214") {
-    return(c("0" = "No aplica", "1" = "Certificada", "2" = "No certificada")[[v]])
+    p214_m <- c("0" = "No aplica", "1" = "Certificada", "2" = "No certificada")
+    return(if (v %in% names(p214_m)) p214_m[[v]] else v)
   }
   if (var == "P111_1") return(if (v == "1") "Propia" else "No propia")
   if (var == "P1103") return(if (v == "1") "Hombre" else "Mujer")
@@ -466,9 +474,9 @@ ui <- bslib::page_navbar(
         bslib::card_header("Serie Temporal 2015–2023 y Top 15 Cultivos (Train)"),
         shiny::radioButtons(
           "eda_metrica_serie", NULL, inline = TRUE,
-          choices = c(
-            "Orientación al mercado (% + IC 95%)" = "prev",
-            "Efecto de diseño de Kish (deff)" = "deff"
+          choices = stats::setNames(
+            c("prev", "deff"),
+            c("Orientación al mercado (% + IC 95%)", "Efecto de diseño de Kish (deff)")
           ),
           selected = "prev"
         ),
@@ -516,8 +524,10 @@ ui <- bslib::page_navbar(
         ),
         shiny::radioButtons(
           "mod_bloque", "Bloque de entrenamiento:",
-          choices = c("Principal (2015–2023)" = "principal",
-                      "Sensibilidad (solo 2023 NSEGM)" = "sens_2023"),
+          choices = stats::setNames(
+            c("principal", "sens_2023"),
+            c("Principal (2015–2023)", "Sensibilidad (solo 2023 NSEGM)")
+          ),
           selected = "principal"
         ),
         shiny::selectInput(
@@ -595,9 +605,10 @@ ui <- bslib::page_navbar(
         shiny::hr(),
         shiny::selectInput(
           "shap_caso_local", "Caso real de Test 2025 (Waterfall):",
-          choices = c(
-            "Mercado — Granado en Arequipa (p = 85.0%)" = "mercado",
-            "Autoconsumo — Rye Grass en Sierra (p = 15.0%)" = "autoconsumo"
+          choices = stats::setNames(
+            c("mercado", "autoconsumo"),
+            c("Mercado — Granado en Arequipa (p = 85.0%)",
+              "Autoconsumo — Rye Grass en Sierra (p = 15.0%)")
           ),
           selected = "mercado"
         ),
@@ -657,23 +668,28 @@ ui <- bslib::page_navbar(
         ),
         shiny::selectInput(
           "sim_p204", "Tipo de cultivo (P204_TIPO):",
-          choices = c("Transitorio (papa, maíz, arroz)" = "1",
-                      "Permanente estacional (café, frutales)" = "2",
-                      "Permanente continuo (alfalfa, pastos)" = "3"),
+          choices = stats::setNames(
+            c("1", "2", "3"),
+            c("Transitorio (papa, maíz, arroz)",
+              "Permanente estacional (café, frutales)",
+              "Permanente continuo (alfalfa, pastos)")
+          ),
           selected = "1"
         ),
         bslib::layout_columns(
           col_widths = c(6, 6),
           shiny::selectInput("sim_p240", "Plaguicidas (P240):",
-                             choices = c("Sí" = "1", "No" = "2"), selected = "1"),
+                             choices = choices_si_no, selected = "1"),
           shiny::selectInput("sim_p238", "Fertilizantes (P238):",
-                             choices = c("Sí" = "1", "No" = "2"), selected = "1")
+                             choices = choices_si_no, selected = "1")
         ),
         bslib::layout_columns(
           col_widths = c(6, 6),
           shiny::selectInput("sim_p208", "Conducción (P208):",
-                             choices = c("Homogéneo" = "1", "Asociado" = "2",
-                                         "Disperso" = "3", "Vergel" = "4"),
+                             choices = stats::setNames(
+                               c("1", "2", "3", "4"),
+                               c("Homogéneo", "Asociado", "Disperso", "Vergel")
+                             ),
                              selected = "1"),
           shiny::selectInput("sim_p214", "Semilla cert. (P214):",
                              choices = c("No aplica (perm.)" = "0", "Certificada" = "1",
@@ -683,11 +699,13 @@ ui <- bslib::page_navbar(
         bslib::layout_columns(
           col_widths = c(6, 6),
           shiny::selectInput("sim_p212", "Agua (P212):",
-                             choices = c("Solo lluvia (secano)" = "1", "Río / canal" = "2",
-                                         "Pozo / reservorio" = "3"),
+                             choices = stats::setNames(
+                               c("1", "2", "3"),
+                               c("Solo lluvia (secano)", "Río / canal", "Pozo / reservorio")
+                             ),
                              selected = "1"),
           shiny::selectInput("sim_p236", "Abono org. (P236):",
-                             choices = c("Sí" = "1", "No" = "2"), selected = "1")
+                             choices = choices_si_no, selected = "1")
         ),
         bslib::layout_columns(
           col_widths = c(6, 6),
@@ -702,16 +720,16 @@ ui <- bslib::page_navbar(
             bslib::layout_columns(
               col_widths = c(6, 6),
               shiny::selectInput("sim_p901", "Crédito 12m (P901):",
-                                 choices = c("Sí" = "1", "No" = "2"), selected = "2"),
+                                 choices = choices_si_no, selected = "2"),
               shiny::selectInput("sim_p704", "Asist. téc. (P704):",
-                                 choices = c("Sí" = "1", "No" = "2"), selected = "2")
+                                 choices = choices_si_no, selected = "2")
             ),
             bslib::layout_columns(
               col_widths = c(6, 6),
               shiny::selectInput("sim_p701", "Capacitación (P701):",
-                                 choices = c("Sí" = "1", "No" = "2"), selected = "2"),
+                                 choices = choices_si_no, selected = "2"),
               shiny::selectInput("sim_p801", "Asociado (P801):",
-                                 choices = c("Sí" = "1", "No" = "2"), selected = "2")
+                                 choices = choices_si_no, selected = "2")
             ),
             bslib::layout_columns(
               col_widths = c(6, 6),
@@ -788,6 +806,29 @@ ui <- bslib::page_navbar(
               "Partición temporal estricta sin fuga (Train 2015–2023, Valid 2024, Test 2025), ",
               "diseño muestral complejo (survey por UPM), recalibración logística de Platt ",
               "y explicabilidad exacta TreeSHAP ponderada. Flujo 100 % reproducible en R y Quarto."
+            ),
+            shiny::hr(),
+            shiny::h6("Enlaces de Reproducibilidad y Fuentes Oficiales"),
+            shiny::div(
+              class = "d-flex flex-wrap gap-2 mt-2",
+              shiny::tags$a(
+                href = "https://github.com/andersonfloress/ena-peru-orientacion-mercado",
+                target = "_blank", rel = "noopener noreferrer",
+                class = "btn btn-sm btn-outline-success",
+                "Repositorio GitHub (código R + targets + renv)"
+              ),
+              shiny::tags$a(
+                href = "https://andersonfloress.github.io/ena-peru-orientacion-mercado/informe/",
+                target = "_blank", rel = "noopener noreferrer",
+                class = "btn btn-sm btn-outline-primary",
+                "Informe Técnico Reproducible (Quarto HTML)"
+              ),
+              shiny::tags$a(
+                href = "https://proyectos.inei.gob.pe/microdatos/",
+                target = "_blank", rel = "noopener noreferrer",
+                class = "btn btn-sm btn-outline-secondary",
+                "Microdatos Oficiales ENA — INEI"
+              )
             )
           )
         ),
@@ -881,10 +922,13 @@ server <- function(input, output, session) {
         df$ANIO, df$marco_lbl, df$y_val, 100 * df$ic95_inf, 100 * df$ic95_sup,
         fmt_n(df$n_upms), df$deff_kish
       )
+      cols_marco <- stats::setNames(
+        c(pal[["esmeralda"]], pal[["secundario"]]),
+        c("CENAGRO (2015–2022)", "MIDAGRI (2023)")
+      )
       p <- plotly::plot_ly(
         df, x = ~ANIO, y = ~y_val, color = ~marco_lbl,
-        colors = c("CENAGRO (2015–2022)" = pal[["esmeralda"]],
-                   "MIDAGRI (2023)" = pal[["secundario"]]),
+        colors = cols_marco,
         type = "scatter", mode = "lines+markers",
         error_y = list(type = "data", symmetric = FALSE, array = ~err_up, arrayminus = ~err_lo),
         hovertext = ~txt, hoverinfo = "text"
@@ -904,10 +948,13 @@ server <- function(input, output, session) {
         "<b>%d</b> (%s)<br>deff Kish: <b>%.2f</b><br>Peso p99: %.1f · Máx: %.1f",
         df$ANIO, df$marco_lbl, df$deff_kish, df$peso_p99, df$peso_max
       )
+      cols_marco <- stats::setNames(
+        c(pal[["esmeralda"]], pal[["secundario"]]),
+        c("CENAGRO (2015–2022)", "MIDAGRI (2023)")
+      )
       p <- plotly::plot_ly(
         df, x = ~as.factor(ANIO), y = ~deff_kish, color = ~marco_lbl,
-        colors = c("CENAGRO (2015–2022)" = pal[["esmeralda"]],
-                   "MIDAGRI (2023)" = pal[["secundario"]]),
+        colors = cols_marco,
         type = "bar", hovertext = ~txt, hoverinfo = "text", textposition = "none"
       ) |>
         plotly::layout(
@@ -982,24 +1029,23 @@ server <- function(input, output, session) {
       df <- df[df$bloque == input$eda_perfil_bloque, , drop = FALSE]
     }
     out <- data.frame(
-      Variable = df$etiqueta,
-      Bloque = df$bloque,
-      Global = df$global,
-      Mercado = df$mercado,
-      Autoconsumo = df$autoconsumo,
-      Brecha = df$brecha,
-      p_val = df$p_val,
+      variable = df$etiqueta,
+      bloque = df$bloque,
+      global = df$global,
+      mercado = df$mercado,
+      autoconsumo = df$autoconsumo,
+      diferencia = df$brecha,
+      p_valor = df$p_val,
       stringsAsFactors = FALSE
     )
-    names(out) <- c("Variable (Train 2015–2023)", "Bloque", "Global",
-                    "Mercado", "Autoconsumo", "Diferencia", "p-valor survey")
     mk_react(out, page_size = 16L, searchable = TRUE, columns = list(
-      Bloque = reactable::colDef(cell = badge_cell, align = "center", width = 110),
-      Global = reactable::colDef(align = "right", width = 95),
-      Mercado = reactable::colDef(align = "right", width = 95),
-      Autoconsumo = reactable::colDef(align = "right", width = 110),
-      Diferencia = reactable::colDef(align = "right", width = 105),
-      `p-valor survey` = reactable::colDef(align = "right", width = 115)
+      variable = reactable::colDef(name = "Variable (Train 2015–2023)"),
+      bloque = reactable::colDef(name = "Bloque", cell = badge_cell, align = "center", width = 110),
+      global = reactable::colDef(name = "Global", align = "right", width = 95),
+      mercado = reactable::colDef(name = "Mercado", align = "right", width = 95),
+      autoconsumo = reactable::colDef(name = "Autoconsumo", align = "right", width = 110),
+      diferencia = reactable::colDef(name = "Diferencia", align = "right", width = 105),
+      p_valor = reactable::colDef(name = "p-valor survey", align = "right", width = 115)
     ))
   })
 
@@ -1011,11 +1057,11 @@ server <- function(input, output, session) {
     }
     esc_m <- c(ex_ante = "Ex-Ante", completo = "Completo")
     df$serie <- paste0(unname(esc_m[df$escenario]), " — ", unname(etq_mod[df$modelo]))
-    cols_s <- c(
-      "Ex-Ante — LightGBM" = pal[["esmeralda"]], "Ex-Ante — XGBoost" = pal[["primario"]],
-      "Ex-Ante — ElasticNet" = pal[["secundario"]],
-      "Completo — LightGBM" = "#1B4332", "Completo — XGBoost" = "#1E3A5F",
-      "Completo — ElasticNet" = "#9A3412"
+    cols_s <- stats::setNames(
+      c(pal[["esmeralda"]], pal[["primario"]], pal[["secundario"]],
+        "#1B4332", "#1E3A5F", "#9A3412"),
+      c("Ex-Ante — LightGBM", "Ex-Ante — XGBoost", "Ex-Ante — ElasticNet",
+        "Completo — LightGBM", "Completo — XGBoost", "Completo — ElasticNet")
     )
     p <- plotly::plot_ly()
     for (s in unique(df$serie)) {
@@ -1085,10 +1131,13 @@ server <- function(input, output, session) {
     df$err_lo <- df$estimado - df$ic95_inf
     df$txt <- sprintf("<b>%s</b><br>%s<br>ROC-AUC: <b>%.4f</b> [%.4f, %.4f]",
                       df$etq, df$blq, df$estimado, df$ic95_inf, df$ic95_sup)
+    cols_sens <- stats::setNames(
+      c(pal[["primario"]], pal[["secundario"]]),
+      c("Principal (2015–2023)", "Sensibilidad (2023)")
+    )
     p <- plotly::plot_ly(
       df, x = ~estimado, y = ~y_num, color = ~blq,
-      colors = c("Principal (2015–2023)" = pal[["primario"]],
-                 "Sensibilidad (2023)" = pal[["secundario"]]),
+      colors = cols_sens,
       type = "scatter", mode = "markers", marker = list(size = 8.5),
       error_x = list(type = "data", symmetric = FALSE, array = ~err_hi, arrayminus = ~err_lo),
       hovertext = ~txt, hoverinfo = "text"
@@ -1114,10 +1163,13 @@ server <- function(input, output, session) {
       df$subgrupo, df$dimension, df$estimado, df$ic95_inf, df$ic95_sup,
       100 * df$prev_real_pond, fmt_n(df$n_filas)
     )
+    cols_sub <- stats::setNames(
+      c(pal[["primario"]], pal[["esmeralda"]]),
+      c("Región natural", "Tipo de cultivo")
+    )
     p <- plotly::plot_ly(
       df, x = ~estimado, y = ~etq, color = ~dimension,
-      colors = c("Región natural" = pal[["primario"]],
-                 "Tipo de cultivo" = pal[["esmeralda"]]),
+      colors = cols_sub,
       type = "scatter", mode = "markers", marker = list(size = 9.5),
       error_x = list(type = "data", symmetric = FALSE, array = ~err_hi, arrayminus = ~err_lo),
       hovertext = ~txt, hoverinfo = "text"
@@ -1159,61 +1211,64 @@ server <- function(input, output, session) {
       }
     }
     df_out <- do.call(rbind, rows)
-    names(df_out) <- c("Escenario", "Modelo", "ROC-AUC [IC 95%]", "PR-AUC [IC 95%]",
-                       "Log-Loss [IC 95%]", "Brier", "F1 (τ*)", "ECE-10")
     mk_react(
       df_out, page_size = 6L, searchable = FALSE,
       columns = list(
-        `ROC-AUC [IC 95%]` = reactable::colDef(minWidth = 150, align = "right"),
-        `PR-AUC [IC 95%]` = reactable::colDef(minWidth = 150, align = "right"),
-        `Log-Loss [IC 95%]` = reactable::colDef(minWidth = 150, align = "right"),
-        Brier = reactable::colDef(align = "right"),
-        `F1 (τ*)` = reactable::colDef(align = "right"),
-        `ECE-10` = reactable::colDef(align = "right")
+        Escenario = reactable::colDef(name = "Escenario"),
+        Modelo = reactable::colDef(name = "Modelo"),
+        ROC = reactable::colDef(name = "ROC-AUC [IC 95%]", minWidth = 150, align = "right"),
+        PR = reactable::colDef(name = "PR-AUC [IC 95%]", minWidth = 150, align = "right"),
+        LL = reactable::colDef(name = "Log-Loss [IC 95%]", minWidth = 150, align = "right"),
+        Brier = reactable::colDef(name = "Brier", align = "right"),
+        F1 = reactable::colDef(name = "F1 (τ*)", align = "right"),
+        ECE = reactable::colDef(name = "ECE-10", align = "right")
       )
     )
   })
 
   output$tab_pareadas <- reactable::renderReactable({
     df <- data.frame(
-      A = fmt_modelo_comp(d_cmp$modelo_a),
-      B = fmt_modelo_comp(d_cmp$modelo_b),
-      Met = ifelse(d_cmp$metrica %in% names(etq_met), unname(etq_met[d_cmp$metrica]),
-                   d_cmp$metrica),
-      Delta = sprintf("%+.4f", d_cmp$delta_media),
-      IC95 = sprintf("[%+.4f, %+.4f]", d_cmp$ic95_inf, d_cmp$ic95_sup),
-      Sig = ifelse(d_cmp$significativo_95, "Sí (p < 0.05)", "Empate"),
+      mod_a = fmt_modelo_comp(d_cmp$modelo_a),
+      mod_b = fmt_modelo_comp(d_cmp$modelo_b),
+      metrica = ifelse(d_cmp$metrica %in% names(etq_met), unname(etq_met[d_cmp$metrica]),
+                       d_cmp$metrica),
+      delta = sprintf("%+.4f", d_cmp$delta_media),
+      ic95 = sprintf("[%+.4f, %+.4f]", d_cmp$ic95_inf, d_cmp$ic95_sup),
+      sig = ifelse(d_cmp$significativo_95, "Sí (p < 0.05)", "Empate"),
       stringsAsFactors = FALSE
     )
-    names(df) <- c("Modelo A", "Modelo B", "Métrica", "Δ (A − B)", "IC 95 % UPM", "Significativo")
     mk_react(df, page_size = 10L, columns = list(
-      `Δ (A − B)` = reactable::colDef(align = "right"),
-      `IC 95 % UPM` = reactable::colDef(align = "right"),
-      Significativo = reactable::colDef(cell = badge_cell, align = "center")
+      mod_a = reactable::colDef(name = "Modelo A"),
+      mod_b = reactable::colDef(name = "Modelo B"),
+      metrica = reactable::colDef(name = "Métrica"),
+      delta = reactable::colDef(name = "Δ (A − B)", align = "right"),
+      ic95 = reactable::colDef(name = "IC 95 % UPM", align = "right"),
+      sig = reactable::colDef(name = "Significativo", cell = badge_cell, align = "center")
     ))
   })
 
   output$tab_delta_sens <- reactable::renderReactable({
     df <- data.frame(
-      Esc = ifelse(d_del$escenario == "ex_ante", "Ex-Ante (24)", "Completo (28)"),
-      Mod = unname(etq_mod[d_del$modelo]),
-      Met = ifelse(d_del$metrica %in% names(etq_met), unname(etq_met[d_del$metrica]),
+      esc = ifelse(d_del$escenario == "ex_ante", "Ex-Ante (24)", "Completo (28)"),
+      mod = unname(etq_mod[d_del$modelo]),
+      met = ifelse(d_del$metrica %in% names(etq_met), unname(etq_met[d_del$metrica]),
                    d_del$metrica),
-      Princ = sprintf("%.4f", d_del$est_principal),
-      Sens = sprintf("%.4f", d_del$est_sens2023),
-      Delta = sprintf("%+.4f", d_del$delta_sens_menos_princ),
-      IC95 = sprintf("[%+.4f, %+.4f]", d_del$ic95_inf, d_del$ic95_sup),
-      Sig = ifelse(d_del$diferencia_sig_95, "Sí (p < 0.05)", "Empate"),
+      princ = sprintf("%.4f", d_del$est_principal),
+      sens = sprintf("%.4f", d_del$est_sens2023),
+      delta = sprintf("%+.4f", d_del$delta_sens_menos_princ),
+      ic95 = sprintf("[%+.4f, %+.4f]", d_del$ic95_inf, d_del$ic95_sup),
+      sig = ifelse(d_del$diferencia_sig_95, "Sí (p < 0.05)", "Empate"),
       stringsAsFactors = FALSE
     )
-    names(df) <- c("Escenario", "Modelo", "Métrica", "Principal", "Sens. 2023",
-                   "Δ (Sens − Princ)", "IC 95 %", "Significativo")
     mk_react(df, page_size = 10L, columns = list(
-      Principal = reactable::colDef(align = "right"),
-      `Sens. 2023` = reactable::colDef(align = "right"),
-      `Δ (Sens − Princ)` = reactable::colDef(align = "right"),
-      `IC 95 %` = reactable::colDef(align = "right"),
-      Significativo = reactable::colDef(cell = badge_cell, align = "center")
+      esc = reactable::colDef(name = "Escenario"),
+      mod = reactable::colDef(name = "Modelo"),
+      met = reactable::colDef(name = "Métrica"),
+      princ = reactable::colDef(name = "Principal", align = "right"),
+      sens = reactable::colDef(name = "Sens. 2023", align = "right"),
+      delta = reactable::colDef(name = "Δ (Sens − Princ)", align = "right"),
+      ic95 = reactable::colDef(name = "IC 95 %", align = "right"),
+      sig = reactable::colDef(name = "Significativo", cell = badge_cell, align = "center")
     ))
   })
 
@@ -1277,10 +1332,13 @@ server <- function(input, output, session) {
     df$dir <- ifelse(df$shap_logodds >= 0, "Empuja a Mercado (+)", "Empuja a Autoconsumo (−)")
     df$txt <- sprintf("<b>%s</b><br>Contribución: <b>%+.4f log-odds</b>",
                       as.character(df$lbl), df$shap_logodds)
+    cols_loc <- stats::setNames(
+      c(pal[["esmeralda"]], pal[["secundario"]]),
+      c("Empuja a Mercado (+)", "Empuja a Autoconsumo (−)")
+    )
     p <- plotly::plot_ly(
       df, x = ~shap_logodds, y = ~lbl, color = ~dir,
-      colors = c("Empuja a Mercado (+)" = pal[["esmeralda"]],
-                 "Empuja a Autoconsumo (−)" = pal[["secundario"]]),
+      colors = cols_loc,
       type = "bar", orientation = "h",
       hovertext = ~txt, hoverinfo = "text", textposition = "none"
     ) |>
@@ -1472,10 +1530,10 @@ server <- function(input, output, session) {
       rows[[length(rows) + 1L]] <- eval_cambio("Semilla certificada (P214 = Sí)", "P214", "1")
     }
     df <- do.call(rbind, rows)
-    names(df) <- c("Escenario hipotético", "Nueva prob.", "Δ (p.p.)")
     mk_react(df, page_size = 5L, searchable = FALSE, columns = list(
-      `Nueva prob.` = reactable::colDef(align = "right", width = 92),
-      `Δ (p.p.)` = reactable::colDef(align = "right", width = 92)
+      Palanca = reactable::colDef(name = "Escenario hipotético"),
+      Prob = reactable::colDef(name = "Nueva prob.", align = "right", width = 92),
+      Cambio = reactable::colDef(name = "Δ (p.p.)", align = "right", width = 92)
     ))
   })
 
@@ -1488,10 +1546,13 @@ server <- function(input, output, session) {
                         "Empuja a Autoconsumo (−)")
     top10$txt <- sprintf("<b>%s</b><br>SHAP: <b>%+.4f log-odds</b>",
                          top10$etiqueta, top10$shap)
+    cols_sim <- stats::setNames(
+      c(pal[["esmeralda"]], pal[["secundario"]]),
+      c("Aumenta prob. Mercado (+)", "Empuja a Autoconsumo (−)")
+    )
     p <- plotly::plot_ly(
       top10, x = ~shap, y = ~etq, color = ~dir,
-      colors = c("Aumenta prob. Mercado (+)" = pal[["esmeralda"]],
-                 "Empuja a Autoconsumo (−)" = pal[["secundario"]]),
+      colors = cols_sim,
       type = "bar", orientation = "h",
       hovertext = ~txt, hoverinfo = "text", textposition = "none"
     ) |>
@@ -1507,27 +1568,26 @@ server <- function(input, output, session) {
   # ---- Pestaña 5: Reproducibilidad y Descargas ----
   output$tab_cascada <- reactable::renderReactable({
     df <- data.frame(
-      Camp = d_casc$ANIO,
-      F14 = fmt_n(d_casc$filas_f1_f4),
-      F6 = fmt_n(d_casc$filas_f6),
-      UAs = fmt_n(d_casc$uas_f6),
-      Excl = fmt_n(d_casc$filas_excluidas_f6),
-      Ret = sprintf("%.2f%%", d_casc$pct_filas_retenidas),
+      camp = d_casc$ANIO,
+      f14 = fmt_n(d_casc$filas_f1_f4),
+      f6 = fmt_n(d_casc$filas_f6),
+      uas = fmt_n(d_casc$uas_f6),
+      excl = fmt_n(d_casc$filas_excluidas_f6),
+      ret = sprintf("%.2f%%", d_casc$pct_filas_retenidas),
       stringsAsFactors = FALSE
     )
-    names(df) <- c("Campaña", "Filas (F1–F4)", "Filas Final (F6)",
-                   "UAs Final (F6)", "Excluidas F6", "% Retenido")
     mk_react(
       df, page_size = 12L, searchable = FALSE,
       columns = list(
-        `Filas (F1–F4)` = reactable::colDef(align = "right"),
-        `Filas Final (F6)` = reactable::colDef(align = "right"),
-        `UAs Final (F6)` = reactable::colDef(align = "right"),
-        `Excluidas F6` = reactable::colDef(align = "right"),
-        `% Retenido` = reactable::colDef(align = "right")
+        camp = reactable::colDef(name = "Campaña"),
+        f14 = reactable::colDef(name = "Filas (F1–F4)", align = "right"),
+        f6 = reactable::colDef(name = "Filas Final (F6)", align = "right"),
+        uas = reactable::colDef(name = "UAs Final (F6)", align = "right"),
+        excl = reactable::colDef(name = "Excluidas F6", align = "right"),
+        ret = reactable::colDef(name = "% Retenido", align = "right")
       ),
       row_style = function(index) {
-        if (df[["Campaña"]][index] == "TOTAL") {
+        if (df$camp[index] == "TOTAL") {
           list(fontWeight = "700", background = "#EDF6F0",
                borderTop = "2px solid #1B4332")
         }
@@ -1537,18 +1597,17 @@ server <- function(input, output, session) {
 
   output$tab_ipc <- reactable::renderReactable({
     df <- data.frame(
-      Camp = d_ipc$ANIO,
-      Defl = sprintf("%.4f", d_ipc$deflactor_base_dic2021),
-      Nom = fmt_n(d_ipc$mediana_nominal),
-      Real = fmt_n(d_ipc$mediana_real_dic2021),
+      camp = d_ipc$ANIO,
+      defl = sprintf("%.4f", d_ipc$deflactor_base_dic2021),
+      nom = fmt_n(d_ipc$mediana_nominal),
+      real = fmt_n(d_ipc$mediana_real_dic2021),
       stringsAsFactors = FALSE
     )
-    names(df) <- c("Campaña", "Deflactor (dic. 21 = 1)",
-                   "Mediana Nominal (S/)", "Mediana Real dic. 21 (S/)")
     mk_react(df, page_size = 12L, searchable = FALSE, columns = list(
-      `Deflactor (dic. 21 = 1)` = reactable::colDef(align = "right"),
-      `Mediana Nominal (S/)` = reactable::colDef(align = "right"),
-      `Mediana Real dic. 21 (S/)` = reactable::colDef(align = "right")
+      camp = reactable::colDef(name = "Campaña"),
+      defl = reactable::colDef(name = "Deflactor (dic. 21 = 1)", align = "right"),
+      nom = reactable::colDef(name = "Mediana Nominal (S/)", align = "right"),
+      real = reactable::colDef(name = "Mediana Real dic. 21 (S/)", align = "right")
     ))
   })
 

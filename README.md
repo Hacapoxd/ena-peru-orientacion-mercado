@@ -4,6 +4,13 @@
 **Afiliación:** Facultad de Ingeniería Estadística e Informática (FINESI), Universidad Nacional del Altiplano de Puno, Perú  
 **Stack reproducible:** `R 4.6.1` · `renv` · `targets` (57 objetivos) · `DuckDB` · `LightGBM` · `XGBoost` · `ElasticNet` · `TreeSHAP (shapviz)` · `Quarto` · `Shiny (bslib)` · `testthat`
 
+### Enlaces del Proyecto
+
+- **Dashboard Interactivo Shiny (en vivo):** [https://anderson-fs-ena-peru-orientacion-mercado.share.connect.posit.cloud](https://anderson-fs-ena-peru-orientacion-mercado.share.connect.posit.cloud)
+- **Informe Técnico Reproducible (Quarto HTML en vivo):** [https://andersonfloress.github.io/ena-peru-orientacion-mercado/informe/](https://andersonfloress.github.io/ena-peru-orientacion-mercado/informe/)
+- **Repositorio de Código Fuente (GitHub):** [https://github.com/andersonfloress/ena-peru-orientacion-mercado](https://github.com/andersonfloress/ena-peru-orientacion-mercado)
+- **Microdatos Oficiales ENA (Fuente INEI):** [https://proyectos.inei.gob.pe/microdatos/](https://proyectos.inei.gob.pe/microdatos/)
+
 ---
 
 ## 1. Resumen del Estudio
@@ -36,8 +43,8 @@ Este repositorio contiene el flujo íntegro, auditable y 100 % reproducible del 
 ## 2. Entregables del Proyecto
 
 1. **Artículo científico en formato IEEE (`paper/`):** fuente reproducible en Quarto (`paper/paper.qmd`) con 35 referencias verificadas (`paper/refs.bib`) y estilo bibliográfico IEEE (`paper/ieee.csl`).
-2. **Informe técnico reproducible (`informe/`):** fuente Quarto (`informe/informe_reproducible.qmd`) y reporte HTML autocontenido (`informe/informe_reproducible.html`) con tablas interactivas, figuras embebidas y auditoría completa de `renv` y `targets`, listo para abrir en cualquier navegador sin ejecutar R.
-3. **Dashboard interactivo Shiny (`app/`):** aplicación autocontenida (`< 5 MB`) con cinco módulos (*Mapa y EDA*, *Modelos (Test 2025)*, *TreeSHAP*, *Simulador Ex-Ante* en vivo con `LightGBM + Platt + TreeSHAP` y *Datos y Acerca*), preparada para ejecución local inmediata o despliegue gratuito en **Posit Connect Cloud** desde GitHub.
+2. **Informe técnico reproducible (`informe/`):** fuente Quarto (`informe/informe_reproducible.qmd`) y reporte HTML autocontenido (`informe/index.html`, publicado en [GitHub Pages](https://andersonfloress.github.io/ena-peru-orientacion-mercado/informe/)) con tablas interactivas, figuras embebidas y auditoría completa de `renv` y `targets`, listo para abrir en cualquier navegador sin ejecutar R.
+3. **Dashboard interactivo Shiny (`app/`):** aplicación autocontenida (`< 5 MB`) publicada en [Posit Connect Cloud](https://anderson-fs-ena-peru-orientacion-mercado.share.connect.posit.cloud) con cinco módulos (*Mapa y EDA*, *Modelos (Test 2025)*, *TreeSHAP*, *Simulador Ex-Ante* en vivo con `LightGBM + Platt + TreeSHAP` y *Datos y Acerca*).
 
 ---
 
@@ -85,9 +92,9 @@ Este repositorio contiene el flujo íntegro, auditable y 100 % reproducible del 
 │   ├── paper.qmd
 │   ├── refs.bib                # 35 referencias bibliográficas verificadas
 │   └── ieee.csl                # Estilo de citación IEEE
-├── informe/                    # Informe técnico reproducible
+├── informe/                    # Informe técnico reproducible (publicado en GitHub Pages)
 │   ├── informe_reproducible.qmd
-│   └── informe_reproducible.html
+│   └── index.html
 ├── app/                        # Dashboard Shiny autocontenido para Posit Connect Cloud
 │   ├── app.R
 │   ├── manifest.json
@@ -113,8 +120,8 @@ Este repositorio contiene el flujo íntegro, auditable y 100 % reproducible del 
 ### Paso 1. Clonar el repositorio y restaurar el entorno R
 
 ```bash
-git clone <URL_DEL_REPOSITORIO>
-cd Data_Science_
+git clone https://github.com/andersonfloress/ena-peru-orientacion-mercado.git
+cd ena-peru-orientacion-mercado
 ```
 
 Desde una consola de **R** en la raíz del proyecto (Positron / VS Code / RStudio):
@@ -126,7 +133,7 @@ renv::restore()
 
 ### Paso 2. Colocar los microdatos oficiales del INEI
 
-Por tamaño (`> 12 GB` sin comprimir) y buenas prácticas de control de versiones, los microdatos crudos están excluidos en `.gitignore`. Descarga los módulos oficiales de la **Encuesta Nacional Agropecuaria (ENA 2015–2025)** desde el portal de microdatos del INEI y coloca los consolidados requeridos por `config/config.yml` en `data/raw/`:
+Por tamaño (`> 12 GB` sin comprimir) y buenas prácticas de control de versiones, los microdatos crudos están excluidos en `.gitignore`. Descarga los módulos oficiales de la **Encuesta Nacional Agropecuaria (ENA 2015–2025)** desde el [portal de microdatos del INEI](https://proyectos.inei.gob.pe/microdatos/) y coloca los consolidados requeridos por `config/config.yml` en `data/raw/`:
 
 - `data/raw/ENA_2014_2024.csv`
 - `data/raw/ENA_2025_consolidado.csv` (admitido también comprimido en GZIP con extensión `.csv`)
@@ -188,7 +195,7 @@ Más detalles técnicos del aplicativo en [app/README.md](app/README.md).
 ## 6. Política de Control de Versiones y Reproducibilidad
 
 - **Semilla global determinística:** `42` (definida en `config/config.yml` para particiones, *bootstrap* por conglomerados UPM, entrenamiento GBDT y submuestreo *TreeSHAP*).
-- **Exclusiones intencionales (`.gitignore`):** `data/raw/*`, `data/processed/*`, `models/*`, `results/*`, `_targets/`, `renv/library/`, bases `*.duckdb`, `*.parquet`, `*.rds` (con excepción explícita de `app/data/**`) y salidas `*.docx`/`*.pdf`/`*.html` (con excepción explícita de `informe/informe_reproducible.html`).
+- **Exclusiones intencionales (`.gitignore`):** `data/raw/*`, `data/processed/*`, `models/*`, `results/*`, `_targets/`, `renv/library/`, bases `*.duckdb`, `*.parquet`, `*.rds` (con excepción explícita de `app/data/**`) y salidas `*.docx`/`*.pdf`/`*.html` (con excepción explícita de `informe/index.html`).
 
 ---
 

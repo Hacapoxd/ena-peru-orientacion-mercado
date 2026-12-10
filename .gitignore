@@ -41,8 +41,8 @@ renv/python/
 *.pdf
 *.docx
 
-# Excepción explícita: informe técnico reproducible autocontenido en HTML
-!informe/informe_reproducible.html
+# Excepción explícita: informe técnico reproducible autocontenido en HTML (GitHub Pages)
+!informe/index.html
 
 # --- Editores y sistema operativo ---
 .vscode/

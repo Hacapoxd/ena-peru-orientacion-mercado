@@ -585,6 +585,8 @@ Mediante un flujo reproducible en R sobre diez campañas de la ENA Perú (2015�
 
 La descomposición *TreeSHAP* indica que la orientación al mercado *ex-ante* se asocia principalmente con las prácticas de manejo a nivel cultivo (plaguicidas, fertilizantes, conducción espacial, semilla certificada), el tipo de cultivo y la geografía subnacional, con diferencias entre Costa, Sierra y Selva. Como trabajo futuro, proponemos extender este marco hacia estimación de efectos heterogéneos causales [@wager2018estimation], incorporar variables geoespaciales de conectividad y clima para reducir el error en cultivos transitorios, y desplegar un tablero interactivo en *Shiny* que ponga estos indicadores a disposición de gestores agrarios y gobiernos regionales.
 
+*Disponibilidad de código y datos:* El código fuente reproducible (`targets`, `renv`) se encuentra disponible en https://github.com/andersonfloress/ena-peru-orientacion-mercado, y los microdatos oficiales de la ENA son de acceso público en el portal del INEI [@inei2023ena].
+
 # Referencias
 
 ::: {#refs}
