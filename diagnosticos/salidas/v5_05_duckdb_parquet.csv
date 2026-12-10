@@ -1,7 +1,0 @@
-"ruta","tipo","tamano_mb","tamano_bytes","fecha_modificacion","esquema","tabla","tipo_objeto","n_filas","memory_limit_aplicado","estado"
-"data/processed/dataset_modelo_2015_2025.parquet","parquet",14.6912,15404825,"2026-11-22 22:21:53",NA,NA,NA,NA,NA,"OK"
-"data/processed/ENA_2015_2025.duckdb","duckdb",167.7617,175910912,"2026-11-22 22:21:33","main","ena_2015_2025","BASE TABLE",6091850,"2.7 GiB","OK"
-"diagnosticos/cache/raw_2014_2024_diag.parquet","parquet",66.726,69967271,"2026-11-28 15:56:07",NA,NA,NA,NA,NA,"OK"
-"diagnosticos/cache/raw_2025_diag.parquet","parquet",15.178,15915261,"2026-11-28 15:56:55",NA,NA,NA,NA,NA,"OK"
-"diagnosticos/cache/v4_extra_14_24.parquet","parquet",15.9061,16678731,"2026-11-28 21:20:43",NA,NA,NA,NA,NA,"OK"
-"diagnosticos/cache/v4_extra_2025.parquet","parquet",6.3392,6647120,"2026-11-28 21:21:43",NA,NA,NA,NA,NA,"OK"

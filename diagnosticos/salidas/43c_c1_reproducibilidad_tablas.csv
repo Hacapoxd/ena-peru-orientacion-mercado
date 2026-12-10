@@ -1,6 +1,0 @@
-"tabla","n_filas_r1","n_filas_r2","except_all_r1_r2","except_all_r2_r1","hash_r1","hash_r2","hash_identico"
-"ua_armonizado",274304,274304,0,0,"32ada317af2cd55321c3a60c5b272162","32ada317af2cd55321c3a60c5b272162",TRUE
-"cultivos_superficie_armonizado",1228995,1228995,0,0,"50c740279db535e2169ce7104ba5242f","50c740279db535e2169ce7104ba5242f",TRUE
-"titular_armonizado",274304,274304,0,0,"2e593db09cba5227cae8a0aa955b2b95","2e593db09cba5227cae8a0aa955b2b95",TRUE
-"insumos_cap200e_armonizado",940790,940790,0,0,"9fa537dd2ad295ea5d0359447b94b390","9fa537dd2ad295ea5d0359447b94b390",TRUE
-"cultivo_armonizado",1228995,1228995,0,0,"b893f186f817966de39d6ad29590e914","b893f186f817966de39d6ad29590e914",TRUE

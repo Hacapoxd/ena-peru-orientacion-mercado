@@ -1,7 +1,0 @@
-"objeto","tipo","n_filas","n_cols","md5"
-"ua_armonizado","tabla_ena_armonizado",274304,21,"32ada317af2cd55321c3a60c5b272162"
-"cultivos_superficie_armonizado","tabla_ena_armonizado",1228995,13,"50c740279db535e2169ce7104ba5242f"
-"titular_armonizado","tabla_ena_armonizado",274304,11,"2e593db09cba5227cae8a0aa955b2b95"
-"insumos_cap200e_armonizado","tabla_ena_armonizado",940790,12,"9fa537dd2ad295ea5d0359447b94b390"
-"cultivo_armonizado","tabla_ena_armonizado",1228995,41,"b893f186f817966de39d6ad29590e914"
-"ena_v2.duckdb","archivo",NA,NA,"af2ffa40715d6b68d67ff0836f99841f"

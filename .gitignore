@@ -8,7 +8,8 @@ data/processed/*
 models/*
 !models/.gitkeep
 
-results/
+results/*
+!results/.gitkeep
 
 # --- DuckDB ---
 *.duckdb
@@ -33,26 +34,22 @@ renv/local/
 renv/staging/
 renv/python/
 
-# --- Quarto ---
+# --- Quarto y salidas compiladas ---
 .quarto/
 *_files/
 *.html
 *.pdf
 *.docx
 
-# --- VS Code ---
+# Excepción explícita: informe técnico reproducible autocontenido en HTML
+!informe/informe_reproducible.html
+
+# --- Editores y sistema operativo ---
 .vscode/
-
-# --- Carpeta legacy / librerías locales ---
-revision/
-
-# --- Sistema operativo ---
 .DS_Store
 Thumbs.db
 
-# --- Paso 3b: cachés y artefactos pesados ---
-diagnosticos/cache/
-diagnosticos/cache_pdfs/
+# --- Artefactos pesados y binarios de datos/modelos ---
 *.parquet
 *.rds
 *.ubj
@@ -60,3 +57,15 @@ diagnosticos/cache_pdfs/
 # --- Dashboard Shiny autocontenido para Posit Connect Cloud (< 5 MB) ---
 !app/data/
 !app/data/**
+
+# --- Carpetas y archivos internos de desarrollo, auditoría y borradores ---
+revision/
+auditorias/
+diagnosticos/
+legacy/
+reporte/
+docs/CONTEXTO_*.md
+docs/DECISIONES_VARIABLES_ENA.md
+paper/articulos_cientificos_lightgbm.csv
+paper/matriz_citas_anotada.md
+R/80_verificar_crossref.R

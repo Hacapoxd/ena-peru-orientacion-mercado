@@ -1,9 +1,0 @@
-"ruta","tamano_mb","tamano_bytes","fecha_modificacion","mayor_100mb_github"
-"data/raw/ENA_2014_2024.csv",12011.941,12595433011,"2026-11-14 15:21:25",TRUE
-"data/processed/split_temporal_preparado.rds",827.8967,868112646,"2026-11-19 12:50:44",TRUE
-"data/processed/dataset_modelo_2015_2025.csv",178.4724,187141857,"2026-11-19 12:50:34",TRUE
-"data/processed/ENA_2015_2025.duckdb",167.7617,175910912,"2026-11-22 22:21:33",TRUE
-"models/enet_completo.rds",98.1385,102905683,"2026-11-23 00:36:07",FALSE
-"models/enet_ex_ante.rds",79.2206,83068860,"2026-11-23 00:38:43",FALSE
-"data/raw/ENA_2025_consolidado.csv",74.1529,77754926,"2026-11-14 15:34:16",FALSE
-"diagnosticos/cache/raw_2014_2024_diag.parquet",66.726,69967271,"2026-11-28 15:56:07",FALSE
