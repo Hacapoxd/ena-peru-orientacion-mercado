@@ -15,7 +15,7 @@
 
 ## 1. Resumen del Estudio
 
-Este repositorio contiene el flujo íntegro, auditable y 100 % reproducible del estudio científico sobre predicción *ex-ante* (antes de la cosecha) e interpretabilidad de la orientación al mercado agrícola (`ORIENTACION_MERCADO`) en el Perú, utilizando diez campañas de la **Encuesta Nacional Agropecuaria (ENA)** del INEI (**2015–2019 y 2021–2025**; el operativo 2020 no se realizó por la emergencia sanitaria).
+Este repositorio contiene el flujo íntegro, auditable y reproducible del estudio científico sobre predicción *ex-ante* (antes de la cosecha) e interpretabilidad de la orientación al mercado agrícola (`ORIENTACION_MERCADO`) en el Perú, utilizando diez campañas de la **Encuesta Nacional Agropecuaria (ENA)** del INEI (**2015–2019 y 2021–2025**; el operativo 2020 no se realizó por la emergencia sanitaria).
 
 * **Población de estudio:** `1,218,953` registros de cultivos cosechados pertenecientes a `272,494` Unidades Agropecuarias (UAs) conducidas por personas naturales (`CODIGO = 1`) con superficie agrícola `C09 <= 50 ha` (pequeña y mediana agricultura).
 * **Diseño anti-fuga y evaluación temporal estricta:**
